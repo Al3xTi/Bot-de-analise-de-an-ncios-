@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de concorrentes</title>
+<meta name="claude:search" content="Protótipo de um bot que monitora anúncios de concorrentes na Meta, TikTok, Google e Mercado Livre e ranqueia os que mais performam por um score de sinais públicos. Mostra ranking, detalhe com análise de IA, alertas, padrões da semana e gera um roteiro JSON para um motor de vídeo. Painel azul-marinho e turquesa, estilo ferramenta de inteligência de anúncios.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f8,#0a1226);--card:light-dark(#fff,#111c36);--ink:light-dark(#0d1b3d,#e8eef7);--mut:light-dark(#5a6680,#9aa8c2);--line:light-dark(#dbe2ea,#22304f);--navy:#0d1b3d;--tq:#17b3b5;--tq2:light-dark(#0b7f81,#4fd6d8);--hot:#ff6a3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;line-height:1.05;margin:0}
+h2{font-size:30px;margin-bottom:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.small{font-size:13px;color:var(--mut)}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:28px 0 26px}
+header h1{font-size:clamp(36px,6vw,52px)}
+header h1 b{color:var(--tq)}
+.hrow{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:flex-end}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.kpi{border-top:3px solid var(--tq);padding-top:8px}
+.kpi .n{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:40px;line-height:1}
+.kpi .l{font-size:14px;color:#b9c6dd}
+.tag{display:inline-block;font-size:13px;background:#ffffff1f;color:#cfe;padding:3px 10px;border-radius:99px}
+</style>
+<header>
+ <div class="wrap">
+  <div class="hrow">
+   <div><h1>Radar de <b>concorrentes</b></h1>
+   <div style="color:#b9c6dd;margin-top:8px">O que está performando no seu nicho, estimado por sinais públicos, pronto para virar criativo.</div></div>
+   <span class="tag">Protótipo · dados de exemplo, concorrentes fictícios</span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;margin:24px auto}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:40px;border-radius:99px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--tq);color:#04262a}
+.list{display:grid;gap:8px}
+.ad{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;min-height:0}
+.ad[aria-current=true]{border-color:var(--tq);box-shadow:0 0 0 2px var(--tq) inset}
+.thumb{aspect-ratio:9/16;border-radius:6px;display:flex;align-items:flex-end;padding:5px;color:#fff;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:11px;line-height:1.05;text-transform:uppercase;overflow:hidden}
+.ad .t{font-weight:600;line-height:1.25}
+.ad .m{font-size:13px;color:var(--mut)}
+.sc{text-align:center}
+.sc .v{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:30px;line-height:1}
+.sc .v.top{color:var(--hot)}
+.weights{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.weights summary{cursor:pointer;font-weight:600;min-height:28px}
+.wr{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.wr input{width:100%;accent-color:var(--tq)}
+</style>
+<div class="wrap main">
+ <section aria-label="Ranking">
+  <h2>Ranking da semana</h2>
+  <div class="filters" id="pf"></div>
+  <details class="weights"><summary>Pesos do score (calibrar)</summary><div id="wts" style="display:grid;gap:6px;margin-top:8px"></div></details>
+  <div class="list" id="list"></div>
+ </section>
+
+<style>
+.det{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;position:sticky;top:14px;align-self:start}
+@media(max-width:900px){.det{position:static}}
+.dh{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px}
+.dh .thumb{font-size:16px;padding:8px}
+.big{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:56px;line-height:.9;color:var(--hot)}
+.bars{display:grid;gap:5px;margin:14px 0}
+.br{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px}
+.bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bt i{display:block;height:100%;background:var(--tq)}
+.days{display:flex;gap:2px;margin:6px 0 2px}
+.days i{flex:1;height:16px;border-radius:2px;background:var(--line)}
+.days i.on{background:var(--tq)}
+.days i.re{background:var(--hot)}
+.ia{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:10px 0}
+.ia dt{color:var(--mut)}
+.ia dd{margin:0}
+.obj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.obj span{font-size:14px;background:light-dark(#fff1ec,#3a1d14);color:light-dark(#9a3412,#ffb59a);padding:4px 10px;border-radius:99px}
+.go{background:var(--tq);border-color:var(--tq);color:#04262a;font-weight:600;width:100%}
+pre{background:light-dark(#0d1b3d,#050b19);color:#d7f7f7;border-radius:8px;padding:12px;font-size:13px;line-height:1.45;max-height:340px;margin:10px 0 6px}
+h3{font-size:20px;margin:16px 0 4px}
+</style>
+ <aside class="det" id="det" aria-live="polite"></aside>
+</div>
+
+<style>
+.band{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:30px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}}
+.al{border-left:4px solid var(--hot);padding:6px 0 6px 12px;margin-bottom:10px}
+.al b{display:block}
+.al span{font-size:14px;color:var(--mut)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 2em;gap:2px 8px;font-size:15px;margin-bottom:8px}
+.pr .bt{grid-column:1/3;height:12px}
+.th{display:flex;align-items:flex-end;gap:3px;height:54px;margin:4px 0}
+.th i{flex:1;background:var(--tq);border-radius:2px 2px 0 0}
+.thr{margin-bottom:12px}
+.thr .x{display:flex;justify-content:space-between;font-size:14px}
+.up{color:var(--hot);font-weight:600}
+</style>
+<section class="band">
+ <div class="wrap three">
+  <div><h2>Alertas de hoje</h2><div id="alerts"></div></div>
+  <div><h2>Padrões no top 10</h2><p class="small" style="margin-top:-8px">Tipo de criativo, pela classificação dos 8 tipos da base Mormaii</p><div id="pat"></div></div>
+  <div><h2>Termômetro</h2><p class="small" style="margin-top:-8px">Anúncios ativos por concorrente, últimas 8 semanas</p><div id="thermo"></div></div>
+ </div>
+</section>
+
+<style>
+.foot{padding:26px 0 40px}
+.foot details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.foot summary{cursor:pointer;font-weight:600;min-height:28px}
+.foot ol{padding-left:20px;margin:8px 0 0}
+</style>
+<section class="wrap foot">
+ <details>
+  <summary>O que é real e o que é simulado neste protótipo</summary>
+  <ol>
+   <li><b>Simulado:</b> concorrentes, anúncios, dias no ar, variações, comentários e alertas. No bot real, eles vêm do coletor diário (Biblioteca de Anúncios da Meta, Creative Center do TikTok, Central de Transparência do Google e buscas do Mercado Livre).</li>
+   <li><b>Já funciona como no bot:</b> a fórmula do score e os pesos ajustáveis, a classificação nos 8 tipos de criativo da Mormaii, e a geração do roteiro JSON no formato do motor de vídeo (cena, trecho, duração, texto, destaque, card final) usando as categorias do catálogo de 130 cenas.</li>
+   <li><b>Próximo passo:</b> trocar os dados de exemplo pelo coletor real de 3 a 5 concorrentes e rodar o roteiro gerado no renderizador.</li>
+  </ol>
+ </details>
+</section>
+
+<script>
+{
+const C={A:{n:'Concorrente A',d:'kimonos premium',c:'#1f3a8a'},B:{n:'Concorrente B',d:'kimonos e rash guards',c:'#7c2d12'},C:{n:'Concorrente C',d:'surfwear',c:'#0f766e'},D:{n:'Concorrente D',d:'marketplace fight',c:'#4c1d95'}};
+const TIPOS=['Lifestyle "Mar e tatame"','Oferta sazonal','Raio X do produto','Escolha a cor','Origem e fábrica','Narrativa de atleta','UGC / depoimento','Motion simples'];
+const ADS=[
+{id:1,c:'A',p:'Meta',tipo:6,f:'Vídeo 9:16 · 22 s',h:'Faixa preta testou. Aprovou.',dias:47,var:6,pos:3,re:1,eng:78,g:'Faixa preta falando direto pra câmera: "lavei 30 vezes e não encolheu"',of:'10x sem juros + frete grátis',pv:'Não encolhe após lavagem, trançado 450 g/m²',cta:'Comprar agora',obj:['Encolhe?','Tabela de tamanho','Prazo de entrega']},
+{id:2,c:'B',p:'TikTok',tipo:3,f:'Vídeo 9:16 · 15 s',h:'Azul? Preto? Branco?',dias:33,var:5,pos:2,re:0,eng:91,g:'Três kimonos caindo na tela em sequência rápida',of:'Cupom 15% primeira compra',pv:'3 cores, pronta entrega',cta:'Escolha a sua',obj:['Tem infantil?','Cor desbota?']},
+{id:3,c:'A',p:'Meta',tipo:1,f:'Carrossel 1:1 · 4 cards',h:'Natal no tatame. Kimono novo.',dias:21,var:8,pos:3,re:2,eng:64,g:'"Último dia pra chegar antes do Natal"',of:'20% Pix + brinde faixa',pv:'Entrega garantida até 23/12',cta:'Garantir o meu',obj:['Chega a tempo?','Troca de tamanho']},
+{id:4,c:'C',p:'Meta',tipo:0,f:'Vídeo 9:16 · 18 s',h:'Sal no rosto. Sol nas costas.',dias:58,var:3,pos:3,re:1,eng:55,g:'Drone sobre a onda, corte seco para o surfista na areia',of:'Frete grátis acima de R$ 299',pv:'Proteção UV 50+, secagem rápida',cta:'Ver coleção',obj:['Veste pequeno?']},
+{id:5,c:'B',p:'Meta',tipo:2,f:'Vídeo 9:16 · 12 s',h:'Gola reforçada. Pegada firme.',dias:39,var:4,pos:2,re:0,eng:70,g:'Close da gola sendo puxada com força',of:'12x sem juros',pv:'Gola em EVA, costura dupla',cta:'Comprar',obj:['Pesa muito?','Aceita IBJJF?']},
+{id:6,c:'D',p:'Mercado Livre',tipo:1,f:'Produto patrocinado',h:'Kimono trançado A1-A4',dias:64,var:2,pos:1,re:0,eng:60,g:'1º lugar na busca "kimono jiu jitsu"',of:'R$ 349 · Full · 12x',pv:'+1.200 vendidos, 4,8 estrelas',cta:'Comprar',obj:['Tamanho A2 serve 1,80 m?']},
+{id:7,c:'C',p:'TikTok',tipo:5,f:'Vídeo 9:16 · 28 s',h:'Do treino ao pódio.',dias:26,var:3,pos:2,re:1,eng:83,g:'Atleta acordando 5h, corte para a primeira queda',of:'Sem oferta (marca)',pv:'Atleta patrocinado campeão',cta:'Seguir',obj:[]},
+{id:8,c:'A',p:'Google',tipo:2,f:'Vídeo YouTube 16:9 · 30 s',h:'Cada ponto conta.',dias:44,var:2,pos:2,re:0,eng:40,g:'Agulha atravessando o tecido em câmera lenta',of:'Frete grátis',pv:'Feito no Brasil, 100% algodão',cta:'Saiba mais',obj:[]},
+{id:9,c:'B',p:'Meta',tipo:7,f:'Estático 4:5',h:'Sinta a diferença.',dias:6,var:1,pos:1,re:0,eng:22,g:'Foto do kimono dobrado com caixa de texto',of:'10% Pix',pv:'—',cta:'Comprar',obj:[]},
+{id:10,c:'D',p:'Meta',tipo:1,f:'Estático 1:1',h:'Queima de estoque.',dias:4,var:2,pos:1,re:0,eng:30,g:'Selo "-40%" gigante',of:'40% off em modelos antigos',pv:'—',cta:'Aproveitar',obj:['Tem A3?']},
+{id:11,c:'A',p:'TikTok',tipo:6,f:'Vídeo 9:16 · 19 s',h:'Unboxing de faixa roxa.',dias:18,var:4,pos:2,re:0,eng:88,g:'"Olha o que chegou" com a caixa na mão',of:'Cupom do criador 10%',pv:'Embalagem premium, bordado',cta:'Usar cupom',obj:['Cupom ainda vale?','Prazo de entrega']},
+{id:12,c:'C',p:'Google',tipo:4,f:'Display responsivo',h:'Feito à mão, feito aqui.',dias:12,var:2,pos:1,re:0,eng:18,g:'Foto da fábrica',of:'—',pv:'Fabricação própria',cta:'Conheça',obj:[]}
+];
+const W0={dias:40,var:25,pos:15,re:10,eng:10};
+const WL={dias:'Dias no ar',var:'Variações',pos:'Posicionamentos',re:'Reativações',eng:'Engajamento / CTR'};
+const PLATS=['Todas','Meta','TikTok','Google','Mercado Livre'];
+const CENAS={0:['surf','treino','modelo','card final'],1:['produto 3D','close','modelo','card final'],2:['close','produto 3D','treino','card final'],3:['produto 3D','modelo','close','card final'],4:['fábrica','close','treino','card final'],5:['atleta','treino','close','card final'],6:['ugc','close','treino','card final'],7:['modelo','produto 3D','card final']};
+const PROVAS=['Trançado 420 g/m²','Gola em EVA','Calça ripstop','100% algodão','Bordado nos ombros','Feito no Brasil'];
+const HEAD={0:['Aguenta o mar.','Aguenta o tatame.'],1:['Ano novo.','Kimono novo.'],2:['Um fio. Um ponto.','Uma costura.'],3:['Azul? Branco?','Preto?'],4:['Do fio','ao tatame.'],5:['Treino duro.','Kimono à altura.'],6:['Testei no treino.','Não larguei mais.'],7:['Sinta','o jiu-jitsu.']};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={w:{...W0},plat:'Todas',sel:1,json:''};
+const $=i=>document.getElementById(i);
+const parts=a=>({dias:Math.min(a.dias/60,1)*100,var:Math.min(a.var/6,1)*100,pos:a.pos/3*100,re:Math.min(a.re/2,1)*100,eng:a.eng});
+const score=a=>{const p=parts(a),t=Object.values(S.w).reduce((x,y)=>x+y,0)||1;return Math.round(Object.keys(p).reduce((s,k)=>s+p[k]*S.w[k],0)/t)};
+const ranked=()=>ADS.map(a=>({...a,s:score(a)})).sort((x,y)=>y.s-x.s);
+const thumb=a=>`<div class="thumb" style="background:${C[a.c].c}">${esc(a.h)}</div>`;
+
+function kpis(){const r=ranked(),esc8=r.filter(a=>a.s>=70).length;
+ const top=r.slice(0,10),cnt={};top.forEach(a=>cnt[a.tipo]=(cnt[a.tipo]||0)+1);const t=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0];
+ $('kpis').innerHTML=[[ADS.length,'anúncios monitorados'],[esc8,'com score acima de 70'],[TIPOS[t[0]].replace(/ ".*"/,''),'tipo que mais aparece no top 10']].map(([n,l])=>`<div class="kpi"><div class="n">${esc(n)}</div><div class="l">${l}</div></div>`).join('');}
+
+function filters(){$('pf').innerHTML=PLATS.map(p=>`<button class="chip" aria-pressed="${S.plat===p}" data-p="${p}">${p}</button>`).join('');
+ $('wts').innerHTML=Object.keys(WL).map(k=>`<label class="wr"><span>${WL[k]}</span><input type="range" min="0" max="60" value="${S.w[k]}" data-w="${k}" aria-label="Peso ${WL[k]}"><span id="wv-${k}">${S.w[k]}</span></label>`).join('')+`<button id="wreset" style="justify-self:start;margin-top:4px">Voltar aos pesos padrão</button>`;}
+
+function list(){const r=ranked().filter(a=>S.plat==='Todas'||a.p===S.plat);
+ $('list').innerHTML=r.map((a,i)=>`<button class="ad" data-id="${a.id}" aria-current="${a.id===S.sel}">${thumb(a)}<div><div class="m">#${i+1} · ${esc(C[a.c].n)} · ${esc(a.p)}</div><div class="t">${esc(a.h)}</div><div class="m">${esc(TIPOS[a.tipo])} · ${a.dias} dias no ar · ${a.var} variações</div></div><div class="sc"><div class="v ${a.s>=70?'top':''}">${a.s}</div><div class="m">score</div></div></button>`).join('')||'<p class="small">Nenhum anúncio nessa plataforma.</p>';}
+
+function det(){const a=ADS.find(x=>x.id===S.sel),s=score(a),p=parts(a);
+ const days=Array.from({length:60},(_,i)=>{const on=i>=60-a.dias;const re=a.re&&on&&(i===60-a.dias+Math.floor(a.dias/2)||(a.re>1&&i===60-a.dias+Math.floor(a.dias/4)));return `<i class="${re?'re':on?'on':''}"></i>`}).join('');
+ $('det').innerHTML=`<div class="dh">${thumb(a)}<div><div class="small">${esc(C[a.c].n)} · ${esc(C[a.c].d)} · ${esc(a.p)}</div><h3 style="margin:4px 0 6px;font-size:26px">${esc(a.h)}</h3><div class="small">${esc(a.f)}</div><div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px"><span class="big">${s}</span><span class="small">score de 0 a 100<br>${s>=70?'provável vencedor':s>=45?'em validação':'provável teste'}</span></div></div></div>
+ <div class="bars">${Object.keys(WL).map(k=>`<div class="br"><span>${WL[k]}</span><div class="bt"><i style="width:${p[k]}%"></i></div><span>${Math.round(p[k])}</span></div>`).join('')}</div>
+ <div class="small">Últimos 60 dias no ar <span style="color:var(--hot)">■</span> reativação</div><div class="days" aria-hidden="true">${days}</div>
+ <h3>Análise da IA</h3>
+ <dl class="ia"><dt>Tipo</dt><dd>${esc(TIPOS[a.tipo])}</dd><dt>Gancho</dt><dd>${esc(a.g)}</dd><dt>Oferta</dt><dd>${esc(a.of)}</dd><dt>Prova</dt><dd>${esc(a.pv)}</dd><dt>CTA</dt><dd>${esc(a.cta)}</dd></dl>
+ ${a.obj.length?`<div class="small">Dúvidas mais comuns nos comentários</div><div class="obj">${a.obj.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}
+ <button class="go" id="gen">Gerar roteiro Mormaii para o motor de vídeo</button>
+ ${S.json?`<pre id="out">${esc(S.json)}</pre><button id="copy">Copiar JSON</button> <span class="small" id="cmsg"></span>`:''}`;}
+
+function gerar(){const a=ADS.find(x=>x.id===S.sel),cs=CENAS[a.tipo],hd=HEAD[a.tipo],dur=[2,3,3,3];
+ const prova=PROVAS[a.id%PROVAS.length];let t=0;
+ const cenas=cs.filter(c=>c!=='card final').map((c,i)=>{const d=dur[i]||3,o={cena:c,trecho:`${t}-${t+d}s`,duracao:d,texto:i===0?hd[0]:i===1?hd[1]:prova,destaque:i===1?hd[1].split(' ').slice(-1)[0].replace('.',''):null};t+=d;return o});
+ const obj={referencia:{concorrente:C[a.c].n,anuncio:a.h,tipo:TIPOS[a.tipo],score:score(a)},formato:'1080x1920',fonte:'Barlow Condensed italic',cenas,card_final:{duracao:3,oferta:'10x sem juros · 10% no Pix · frete grátis',cta:a.obj.length?'Tabela de tamanhos no link':'Compre agora'},responde_objecao:a.obj[0]||null};
+ S.json=JSON.stringify(obj,null,2);det();}
+
+function patterns(){const top=ranked().slice(0,10),cnt={};top.forEach(a=>cnt[a.tipo]=(cnt[a.tipo]||0)+1);const mx=Math.max(...Object.values(cnt));
+ $('pat').innerHTML=Object.entries(cnt).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="pr"><span>${esc(TIPOS[k])}</span><span>${v}</span><div class="bt"><i style="width:${v/mx*100}%"></i></div></div>`).join('');}
+
+function alerts(){$('alerts').innerHTML=[
+ ['Concorrente A escalou o UGC "Faixa preta testou"','6 variações em 3 dias · score 80+'],
+ ['Concorrente B baixou o preço do kimono A1','De R$ 449 para R$ 389 com cupom de 15%'],
+ ['Concorrente D entrou forte no Mercado Livre','1º lugar em "kimono jiu jitsu" há 64 dias'],
+ ['Novo anunciante detectado','"kimono infantil" · 9 anúncios ativos em 1 semana']
+].map(([b,s])=>`<div class="al"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');}
+
+function thermo(){const T={A:[8,9,9,11,14,18,26,31],B:[12,12,10,11,13,12,15,16],C:[6,7,7,6,8,9,8,10],D:[15,16,14,15,15,22,30,24]};
+ $('thermo').innerHTML=Object.entries(T).map(([k,v])=>{const mx=35,ch=Math.round((v[7]-v[3])/v[3]*100);return `<div class="thr"><div class="x"><span>${C[k].n}</span><span class="${ch>50?'up':''}">${v[7]} ativos · ${ch>0?'+':''}${ch}% no mês</span></div><div class="th" aria-hidden="true">${v.map(x=>`<i style="height:${x/mx*100}%;${k==='A'||k==='D'?'background:var(--hot)':''}"></i>`).join('')}</div></div>`}).join('');}
+
+function all(){kpis();list();det();patterns();}
+function snap(){window.claude?.hot?.snapshot?.(()=>S)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.p){S.plat=b.dataset.p;filters();list();}
+ else if(b.dataset.id){S.sel=+b.dataset.id;S.json='';list();det();if(innerWidth<900)$('det').scrollIntoView({behavior:'smooth'});}
+ else if(b.id==='gen')gerar();
+ else if(b.id==='wreset'){S.w={...W0};filters();all();}
+ else if(b.id==='copy'){navigator.clipboard.writeText(S.json).then(()=>$('cmsg').textContent='Copiado',()=>$('cmsg').textContent='Selecione o texto e copie manualmente');}
+ snap();});
+document.addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;S.w[k]=+e.target.value;$('wv-'+k).textContent=e.target.value;all();snap();});
+addEventListener('claude:export',e=>e.detail.setRows('#list',ranked().map((a,i)=>({'#':i+1,Concorrente:C[a.c].n,Plataforma:a.p,Anúncio:a.h,Tipo:TIPOS[a.tipo],'Dias no ar':a.dias,Variações:a.var,Score:a.s}))));
+
+function start(d){if(d&&d.w)S={...S,...d};filters();all();alerts();thermo();snap();}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

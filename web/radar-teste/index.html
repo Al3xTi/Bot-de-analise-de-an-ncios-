@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de concorrentes</title>
+<meta name="claude:search" content="Ferramenta para cadastrar anúncios de concorrentes da Meta, TikTok, Google e Mercado Livre, com print ou vídeo, e ranqueá-los por um score de sinais públicos como dias no ar e variações. A IA analisa cada criativo, gera roteiros para um motor de vídeo e escreve um relatório semanal. Painel azul-marinho e turquesa, estilo ferramenta de inteligência de anúncios.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f8,#0a1226);--card:light-dark(#fff,#111c36);--ink:light-dark(#0d1b3d,#e8eef7);--mut:light-dark(#56627c,#9aa8c2);--line:light-dark(#d6dee7,#24324f);--navy:#0d1b3d;--tq:#17b3b5;--hot:#ff6a3d;--err:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;line-height:1.05;margin:0}
+h2{font-size:28px;margin-bottom:12px}h3{font-size:20px;margin:16px 0 6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.small{font-size:13px;color:var(--mut)}
+button,.btn{font:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button:disabled{opacity:.5;cursor:wait}
+.pri{background:var(--tq);border-color:var(--tq);color:#04262a;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:24px 0 22px}
+header h1{font-size:clamp(34px,6vw,50px)}header h1 b{color:var(--tq)}
+.hrow{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.hbtn{display:flex;flex-wrap:wrap;gap:8px}
+header button{background:#ffffff14;border-color:#ffffff40;color:#fff}
+header button.pri{background:var(--tq);border-color:var(--tq);color:#04262a}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-top:3px solid var(--tq);padding-top:6px}
+.kpi .n{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:36px;line-height:1}
+.kpi .l{font-size:14px;color:#b9c6dd}
+#status{font-size:13px;color:#b9c6dd;margin-top:10px}
+</style>
+<header>
+ <div class="wrap">
+  <div class="hrow">
+   <div><h1>Radar de <b>concorrentes</b></h1>
+    <div style="color:#b9c6dd;margin-top:6px">Cadastre anúncios dos concorrentes, veja quais estão performando e transforme em roteiro Mormaii.</div></div>
+   <div class="hbtn"><button class="pri" id="b-novo">+ Cadastrar anúncio</button><button id="b-ex">Carregar exemplos</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div id="status">Conectando ao banco de dados…</div>
+ </div>
+</header>
+
+<style>
+#formbox{background:var(--card);border-bottom:1px solid var(--line);padding:22px 0}
+.fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
+@media(max-width:900px){.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.fg{grid-template-columns:minmax(0,1fr)}}
+.fg label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.fg .w2{grid-column:span 2}.fg .w4{grid-column:1/-1}
+@media(max-width:520px){.fg .w2{grid-column:auto}}
+.checks{display:flex;flex-wrap:wrap;gap:14px;align-items:center;min-height:44px}
+.checks label{display:flex;gap:6px;align-items:center;font-weight:400}
+.checks input{width:20px;height:20px}
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#f-prev{display:flex;gap:6px;flex-wrap:wrap}#f-prev img{height:86px;border-radius:6px}
+.err{color:var(--err);font-size:14px}
+</style>
+<section id="formbox" hidden>
+ <div class="wrap">
+  <h2 id="f-title">Cadastrar anúncio</h2>
+  <p class="small" style="margin:-6px 0 14px">Busque o concorrente na <a href="https://www.facebook.com/ads/library/">Biblioteca de Anúncios da Meta</a>, no <a href="https://ads.tiktok.com/business/creativecenter/inspiration/topads">Top Ads do TikTok</a> ou na <a href="https://adstransparency.google.com/">Central de Transparência do Google</a>. Copie a data de início, conte as variações e tire um print ou baixe o vídeo.</p>
+  <form id="f" class="fg" novalidate>
+   <label>Concorrente *<input id="f-conc" list="concs" placeholder="Ex.: Marca X" autocomplete="off"><datalist id="concs"></datalist></label>
+   <label>Plataforma<select id="f-plat"><option>Meta</option><option>TikTok</option><option>Google</option><option>Mercado Livre</option></select></label>
+   <label>Formato<select id="f-form"><option>Vídeo 9:16</option><option>Vídeo 16:9</option><option>Estático 4:5</option><option>Estático 1:1</option><option>Carrossel</option><option>Produto patrocinado</option></select></label>
+   <label>Link do anúncio<input id="f-link" type="url" placeholder="https://…"></label>
+   <label class="w2">Headline ou primeira frase *<input id="f-head" placeholder="Ex.: Faixa preta testou. Aprovou."></label>
+   <label>Início da veiculação *<input id="f-ini" type="date"></label>
+   <label>Fim (vazio = ainda ativo)<input id="f-fim" type="date"></label>
+   <label>Variações do criativo<input id="f-var" type="number" min="1" max="50" value="1"></label>
+   <label>Reativações<input id="f-re" type="number" min="0" max="20" value="0"></label>
+   <label class="w2">Posicionamentos<div class="checks"><label><input type="checkbox" id="f-feed" checked> Feed</label><label><input type="checkbox" id="f-reels"> Reels</label><label><input type="checkbox" id="f-stories"> Stories</label></div></label>
+   <label class="w2">Engajamento ou CTR (0 a 100): <span id="f-engv">50</span><input id="f-eng" type="range" min="0" max="100" value="50"><span class="small">TikTok "top 10% CTR" ≈ 90. Sem dado, deixe em 50.</span></label>
+   <label class="w2">Oferta e preço<input id="f-of" placeholder="Ex.: R$ 389 · 10x · frete grátis"></label>
+   <label class="w4">Texto do anúncio<textarea id="f-txt" placeholder="Cole a legenda ou o texto principal"></textarea></label>
+   <label class="w4">Comentários do público (um por linha, opcional)<textarea id="f-com" placeholder="Encolhe na lavagem?&#10;Qual tamanho para 1,80 m?"></textarea></label>
+   <label class="w4">Print ou vídeo do criativo<input id="f-img" type="file" accept="image/*,video/*"><span class="small">Do vídeo, o site guarda 4 quadros para a IA analisar. Arquivo de até 32 MB.</span></label>
+   <div class="w4" id="f-prev"></div>
+  </form>
+  <div class="frow"><button class="pri" id="f-save">Salvar anúncio</button><button id="f-cancel">Cancelar</button><span class="err" id="f-err" role="alert"></span></div>
+ </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;margin:22px auto}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters select{width:auto;min-height:40px}
+.chip{min-height:40px;border-radius:99px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--tq);color:#04262a}
+.list{display:grid;gap:8px}
+.ad{display:grid;grid-template-columns:64px minmax(0,1fr) 60px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;min-height:0}
+.ad[aria-current=true]{border-color:var(--tq);box-shadow:0 0 0 2px var(--tq) inset}
+.thumb{aspect-ratio:9/16;border-radius:6px;display:flex;align-items:flex-end;padding:5px;color:#fff;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:11px;line-height:1.05;text-transform:uppercase;overflow:hidden;background-size:cover;background-position:center}
+.ad .t{font-weight:600;line-height:1.25}.ad .m{font-size:13px;color:var(--mut)}
+.sc{text-align:center}.sc .v{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:30px;line-height:1}.sc .v.top{color:var(--hot)}
+.weights{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.weights summary{cursor:pointer;font-weight:600;min-height:28px}
+.wr{display:grid;grid-template-columns:9em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
+.wr input{padding:0;border:0;accent-color:var(--tq)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:26px;text-align:center}
+</style>
+<div class="wrap main">
+ <section aria-label="Ranking">
+  <h2>Ranking</h2>
+  <div class="filters" id="pf"></div>
+  <details class="weights"><summary>Pesos do score</summary><div id="wts" style="display:grid;gap:6px;margin-top:8px"></div></details>
+  <div class="list" id="list"></div>
+ </section>
+
+<style>
+.det{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;position:sticky;top:14px;align-self:start;max-height:calc(100vh - 28px);overflow:auto}
+@media(max-width:900px){.det{position:static;max-height:none}}
+.dh{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px}
+.dh .thumb{font-size:15px;padding:8px}
+.big{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:54px;line-height:.9;color:var(--hot)}
+.bars{display:grid;gap:5px;margin:14px 0}
+.br{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px}
+.bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bt i{display:block;height:100%;background:var(--tq)}
+.ia{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:8px 0}
+.ia dt{color:var(--mut)}.ia dd{margin:0}
+.obj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.obj span{font-size:14px;background:light-dark(#fff1ec,#3a1d14);color:light-dark(#9a3412,#ffb59a);padding:4px 10px;border-radius:99px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+pre{background:light-dark(#0d1b3d,#050b19);color:#d7f7f7;border-radius:8px;padding:12px;font-size:13px;line-height:1.45;max-height:360px;margin:8px 0 6px}
+.frames{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.frames img{height:120px;border-radius:6px}
+.note{background:light-dark(#e8f8f8,#0d2b33);border-radius:8px;padding:10px 12px;font-size:15px;margin:8px 0}
+</style>
+ <aside class="det" id="det" aria-live="polite"></aside>
+</div>
+
+<style>
+.band{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:28px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 2em;gap:2px 8px;font-size:15px;margin-bottom:8px}.pr .bt{grid-column:1/3;height:12px}
+.thr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;margin-bottom:8px}.thr .bt{grid-column:1/3;height:12px}.thr .bt i{background:var(--hot)}
+#rep ul{padding-left:20px;margin:4px 0 10px}
+</style>
+<section class="band">
+ <div class="wrap three">
+  <div><h2>Padrões no top 10</h2><p class="small" style="margin-top:-6px">Tipo de criativo dos anúncios já analisados pela IA</p><div id="pat"></div></div>
+  <div><h2>Termômetro</h2><p class="small" style="margin-top:-6px">Anúncios ativos por concorrente e quantos começaram nos últimos 7 dias</p><div id="thermo"></div></div>
+  <div><h2>Relatório da semana</h2><p class="small" style="margin-top:-6px">A IA lê o top 10 e escreve padrões, alertas e o próximo criativo</p><button class="pri" id="b-rep" style="width:100%">Gerar relatório com IA</button><div id="rep" style="margin-top:12px"></div></div>
+ </div>
+</section>
+
+<style>.foot{padding:22px 0 40px}.foot details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px}.foot summary{cursor:pointer;font-weight:600;min-height:28px}</style>
+<section class="wrap foot">
+ <details>
+  <summary>Como o score é calculado</summary>
+  <p>Média ponderada de cinco sinais, cada um de 0 a 100: dias no ar (60 dias = 100), variações (6 = 100), posicionamentos (Feed, Reels e Stories = 100), reativações (2 = 100) e engajamento ou CTR. Acima de 70 é um provável vencedor, de 45 a 69 está em validação e abaixo de 45 é provável teste. Ajuste os pesos em "Pesos do score".</p>
+ </details>
+ <details>
+  <summary>Exportar todos os dados</summary>
+  <p class="small">Copia todos os anúncios cadastrados em JSON, para backup ou para usar no bot.</p>
+  <button id="b-exp">Copiar JSON de todos os anúncios</button> <span class="small" id="exp-msg"></span>
+  <p style="margin-top:14px"><button id="b-clr">Apagar anúncios de exemplo</button></p>
+ </details>
+</section>
+
+<script>
+{
+const TIPOS=['Lifestyle "Mar e tatame"','Oferta sazonal','Raio X do produto','Escolha a cor','Origem e fábrica','Narrativa de atleta','UGC / depoimento','Motion simples'];
+const CENAS=['surf','treino','atleta','modelo','close','fábrica','produto 3D','infantil','UGC','cards finais'];
+const PROVAS='trançado 420 g/m², 100% algodão, gola em EVA, calça ripstop, bordado nos ombros, reforços, feito no Brasil';
+const W0={dias:40,vars:25,pos:15,re:10,eng:10};
+const WL={dias:'Dias no ar',vars:'Variações',pos:'Posicionamentos',re:'Reativações',eng:'Engajamento / CTR'};
+const PAL=['#1f3a8a','#7c2d12','#0f766e','#4c1d95','#9d174d','#365314','#155e75','#78350f'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoje=()=>ymd(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const dnum=s=>{const [y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const colorOf=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return PAL.at(Math.abs(h)%PAL.length)};
+
+let ADS=[],S={w:{...W0},plat:'Todas',conc:'Todos',sel:null,edit:null,roteiro:{},busy:''};
+let db=null,assets=null,sample=null,pendingFrames=[],memBlobs={};
+
+const dias=a=>Math.max(1,dnum(a.fim||hoje())-dnum(a.ini)+1);
+const npos=a=>(a.pos||[]).length;
+const parts=a=>({dias:Math.min(dias(a)/60,1)*100,vars:Math.min((a.vars||1)/6,1)*100,pos:npos(a)/3*100,re:Math.min((a.re||0)/2,1)*100,eng:+a.eng||0});
+const score=a=>{const p=parts(a),t=Object.values(S.w).reduce((x,y)=>x+y,0)||1;return Math.round(Object.keys(p).reduce((s,k)=>s+p[k]*S.w[k],0)/t)};
+const ranked=()=>ADS.map(a=>({a,s:score(a)})).sort((x,y)=>y.s-x.s);
+const imgUrl=id=>memBlobs[id]?URL.createObjectURL(memBlobs[id]):'/_blob/'+encodeURIComponent(id);
+const thumbUrls={};
+const tUrl=id=>thumbUrls[id]||(thumbUrls[id]=imgUrl(id));
+const thumb=a=>{const f=(a.frames||[])[0];return `<div class="thumb" style="background-color:${colorOf(a.conc)};${f?`background-image:url('${tUrl(f)}')`:''}">${f?'':esc(a.head)}</div>`};
+const status=t=>{$('status').textContent=t};
+
+function kpis(){const r=ranked(),act=ADS.filter(a=>!a.fim).length,win=r.filter(x=>x.s>=70).length,an=ADS.filter(a=>a.ia).length;
+ $('kpis').innerHTML=[[ADS.length,'anúncios cadastrados'],[act,'ainda ativos'],[win,'com score acima de 70'],[an,'analisados pela IA']].map(([n,l])=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');}
+
+function filters(){const concs=[...new Set(ADS.map(a=>a.conc))].sort();
+ $('concs').innerHTML=concs.map(c=>`<option value="${esc(c)}">`).join('');
+ if(S.conc!=='Todos'&&!concs.includes(S.conc))S.conc='Todos';
+ $('pf').innerHTML=['Todas','Meta','TikTok','Google','Mercado Livre'].map(p=>`<button class="chip" aria-pressed="${S.plat===p}" data-p="${p}">${p}</button>`).join('')+`<select id="fc" aria-label="Filtrar por concorrente"><option>Todos</option>${concs.map(c=>`<option ${c===S.conc?'selected':''}>${esc(c)}</option>`).join('')}</select>`;}
+
+function weights(){$('wts').innerHTML=Object.keys(WL).map(k=>`<label class="wr"><span>${WL[k]}</span><input type="range" min="0" max="60" value="${S.w[k]}" id="w-${k}" data-w="${k}" aria-label="Peso ${WL[k]}"><span id="wv-${k}">${S.w[k]}</span></label>`).join('')+`<button id="wreset" style="justify-self:start;margin-top:4px">Voltar aos pesos padrão</button>`;}
+
+function list(){const r=ranked().filter(x=>(S.plat==='Todas'||x.a.plat===S.plat)&&(S.conc==='Todos'||x.a.conc===S.conc));
+ if(!ADS.length){$('list').innerHTML=`<div class="empty"><p><b>Nenhum anúncio cadastrado ainda.</b></p><p class="small">Cadastre um anúncio de concorrente ou carregue os exemplos para testar.</p><button class="pri" data-act="novo">+ Cadastrar anúncio</button> <button data-act="ex">Carregar exemplos</button></div>`;return}
+ $('list').innerHTML=r.map((x,i)=>{const a=x.a;return `<button class="ad" data-id="${esc(a.id)}" aria-current="${a.id===S.sel}">${thumb(a)}<div><div class="m">#${i+1} · ${esc(a.conc)} · ${esc(a.plat)}${a.ex?' · exemplo':''}</div><div class="t">${esc(a.head)}</div><div class="m">${a.ia?esc(a.ia.tipo):'Ainda não analisado'} · ${dias(a)} dias${a.fim?' (pausado)':''} · ${a.vars||1} var.</div></div><div class="sc"><div class="v ${x.s>=70?'top':''}">${x.s}</div><div class="m">score</div></div></button>`}).join('')||'<p class="small">Nenhum anúncio com esse filtro.</p>';}
+
+function det(){const a=ADS.find(x=>x.id===S.sel);
+ if(!a){$('det').innerHTML=`<h3 style="margin-top:0">Detalhe do anúncio</h3><p class="small">Escolha um anúncio no ranking para ver o score, analisar com IA e gerar o roteiro.</p>`;return}
+ const s=score(a),p=parts(a),ia=a.ia,rot=S.roteiro[a.id]||a.roteiro,coms=(a.com||'').split('\n').filter(Boolean);
+ $('det').innerHTML=`<div class="dh">${thumb(a)}<div><div class="small">${esc(a.conc)} · ${esc(a.plat)} · ${esc(a.form)}</div><h3 style="margin:4px 0 6px;font-size:25px">${esc(a.head)}</h3><div class="small">Desde ${esc(a.ini.split('-').reverse().join('/'))}${a.fim?' até '+esc(a.fim.split('-').reverse().join('/')):' · ativo'}${a.link&&/^https:\/\//.test(a.link)?` · <a href="${esc(a.link)}">ver anúncio</a>`:''}</div><div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px"><span class="big">${s}</span><span class="small">score de 0 a 100<br>${s>=70?'provável vencedor':s>=45?'em validação':'provável teste'}</span></div></div></div>
+ <div class="bars">${Object.keys(WL).map(k=>`<div class="br"><span>${WL[k]}</span><div class="bt"><i style="width:${p[k]}%"></i></div><span>${Math.round(p[k])}</span></div>`).join('')}</div>
+ ${(a.frames||[]).length>1?`<div class="frames">${a.frames.map(f=>`<img alt="Quadro do criativo" src="${tUrl(f)}">`).join('')}</div>`:''}
+ ${a.of?`<div class="small">Oferta: ${esc(a.of)}</div>`:''}${a.txt?`<div class="small" style="margin-top:4px">Texto: ${esc(a.txt)}</div>`:''}
+ ${coms.length?`<div class="small" style="margin-top:8px">Comentários cadastrados</div><div class="obj">${coms.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+ <div class="acts"><button class="pri" data-act="ia" ${S.busy?'disabled':''}>${ia?'Analisar de novo':'Analisar com IA'}</button><button class="pri" data-act="rot" ${S.busy?'disabled':''}>Gerar roteiro Mormaii</button><button data-act="edit">Editar</button><button data-act="del">Excluir</button></div>
+ <div class="err" id="d-err" role="alert"></div>
+ ${S.busy?`<div class="note">${esc(S.busy)}</div>`:''}
+ ${ia?`<h3>Análise da IA</h3><dl class="ia"><dt>Tipo</dt><dd>${esc(ia.tipo)}</dd><dt>Gancho</dt><dd>${esc(ia.gancho)}</dd><dt>Oferta</dt><dd>${esc(ia.oferta)}</dd><dt>Prova</dt><dd>${esc(ia.prova)}</dd><dt>CTA</dt><dd>${esc(ia.cta)}</dd><dt>Por que funciona</dt><dd>${esc(ia.porque)}</dd></dl>${(ia.objecoes||[]).length?`<div class="small">Dúvidas e objeções do público</div><div class="obj">${ia.objecoes.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}${ia.sugestao?`<div class="note"><b>Para a Mormaii:</b> ${esc(ia.sugestao)}</div>`:''}`:''}
+ ${rot?`<h3>Roteiro para o motor de vídeo</h3><pre>${esc(JSON.stringify(rot,null,2))}</pre><button data-act="copy">Copiar JSON</button> <span class="small" id="cmsg"></span>`:''}`;}
+
+function patterns(){const top=ranked().slice(0,10).filter(x=>x.a.ia),cnt={};top.forEach(x=>cnt[x.a.ia.tipo]=(cnt[x.a.ia.tipo]||0)+1);const e=Object.entries(cnt).sort((x,y)=>y[1]-x[1]),mx=Math.max(1,...Object.values(cnt));
+ $('pat').innerHTML=e.length?e.map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><span>${v}</span><div class="bt"><i style="width:${v/mx*100}%"></i></div></div>`).join(''):'<p class="small">Analise anúncios do topo com a IA para ver os padrões.</p>';}
+
+function thermo(){const g={};ADS.forEach(a=>{const o=g[a.conc]||(g[a.conc]={at:0,nov:0});if(!a.fim)o.at++;if(dnum(hoje())-dnum(a.ini)<7)o.nov++});const e=Object.entries(g).sort((x,y)=>y[1].at-x[1].at),mx=Math.max(1,...e.map(x=>x[1].at));
+ $('thermo').innerHTML=e.length?e.map(([k,v])=>`<div class="thr"><span>${esc(k)}</span><span>${v.at} ativos${v.nov?` · <b style="color:var(--hot)">+${v.nov} novos</b>`:''}</span><div class="bt"><i style="width:${v.at/mx*100}%"></i></div></div>`).join(''):'<p class="small">Sem anúncios cadastrados.</p>';}
+
+function all(){if(!S.sel&&ADS.length)S.sel=ranked()[0].a.id;kpis();filters();list();det();patterns();thermo();}
+
+/* ---------- formulário ---------- */
+function openForm(a){S.edit=a?a.id:null;pendingFrames=[];$('formbox').hidden=false;$('f-title').textContent=a?'Editar anúncio':'Cadastrar anúncio';$('f-err').textContent='';
+ const v=(id,x)=>{$(id).value=x};
+ v('f-conc',a?a.conc:'');v('f-plat',a?a.plat:'Meta');v('f-form',a?a.form:'Vídeo 9:16');v('f-link',a?a.link||'':'');v('f-head',a?a.head:'');v('f-ini',a?a.ini:'');v('f-fim',a?a.fim||'':'');v('f-var',a?a.vars:1);v('f-re',a?a.re:0);v('f-eng',a?a.eng:50);$('f-engv').textContent=$('f-eng').value;v('f-of',a?a.of||'':'');v('f-txt',a?a.txt||'':'');v('f-com',a?a.com||'':'');
+ const ps=a?a.pos:['Feed'];$('f-feed').checked=ps.includes('Feed');$('f-reels').checked=ps.includes('Reels');$('f-stories').checked=ps.includes('Stories');
+ $('f-img').value='';$('f-prev').innerHTML=a&&(a.frames||[]).length?`<span class="small">Imagens atuais mantidas. Envie um arquivo novo para trocar.</span>`:'';
+ $('formbox').scrollIntoView({behavior:'smooth'});$('f-conc').focus({preventScroll:true});}
+
+async function toJpeg(src,w,h,max=1080){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+async function framesFromVideo(file){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+ await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Não foi possível ler esse vídeo. Tente um MP4 ou envie um print.'))});
+ const d=v.duration||1,ts=[Math.min(.5,d*.05),d*.3,d*.6,d*.9],out=[];
+ for(const t of ts){await new Promise(ok=>{v.onseeked=ok;v.currentTime=t});out.push(await toJpeg(v,v.videoWidth,v.videoHeight,720))}
+ URL.revokeObjectURL(v.src);return out;}
+async function onFile(){const f=$('f-img').files[0];pendingFrames=[];$('f-prev').innerHTML='';if(!f)return;$('f-err').textContent='';
+ try{$('f-prev').innerHTML='<span class="small">Processando arquivo…</span>';
+  if(f.type.startsWith('video/'))pendingFrames=await framesFromVideo(f);
+  else{const b=await createImageBitmap(f);pendingFrames=[await toJpeg(b,b.width,b.height)]}
+  $('f-prev').innerHTML=pendingFrames.map(b=>`<img alt="Prévia" src="${URL.createObjectURL(b)}">`).join('');
+ }catch(e){$('f-prev').innerHTML='';$('f-err').textContent=e.message||'Não foi possível ler o arquivo.'}}
+
+async function saveForm(){const g=id=>$(id).value.trim(),err=$('f-err');err.textContent='';
+ if(!g('f-conc'))return err.textContent='Informe o concorrente.';
+ if(!g('f-head'))return err.textContent='Informe a headline ou a primeira frase do anúncio.';
+ if(!g('f-ini'))return err.textContent='Informe a data de início da veiculação.';
+ if(g('f-fim')&&g('f-fim')<g('f-ini'))return err.textContent='A data de fim é anterior ao início.';
+ if(g('f-ini')>hoje())return err.textContent='A data de início está no futuro.';
+ const old=S.edit?ADS.find(a=>a.id===S.edit):null;
+ const a={...(old||{}),id:old?old.id:uid(),conc:g('f-conc'),plat:g('f-plat'),form:g('f-form'),link:g('f-link'),head:g('f-head'),ini:g('f-ini'),fim:g('f-fim')||null,vars:Math.max(1,+g('f-var')||1),re:Math.max(0,+g('f-re')||0),eng:+g('f-eng'),of:g('f-of'),txt:g('f-txt'),com:$('f-com').value.trim(),pos:['Feed','Reels','Stories'].filter((p,i)=>$(['f-feed','f-reels','f-stories'].at(i)).checked),criado:old?old.criado:Date.now()};
+ if(!a.pos.length)a.pos=['Feed'];
+ $('f-save').disabled=true;
+ try{if(pendingFrames.length){a.frames=[];for(const b of pendingFrames){a.frames.push(await putImage(b))}a.ia=null;a.roteiro=null}
+  await putAd(a);S.sel=a.id;$('formbox').hidden=true;pendingFrames=[];$('f-img').value='';
+ }catch(e){err.textContent='Não foi possível salvar: '+(e.message||e)}
+ $('f-save').disabled=false;}
+
+async function putImage(b){if(assets){const r=await assets.upload(b);memBlobs[r.id]=b;return r.id}const id='mem-'+uid();memBlobs[id]=b;return id}
+async function putAd(a){const clean=JSON.parse(JSON.stringify(a));if(db)await db.doc('anuncios/'+a.id).set(clean);else{const i=ADS.findIndex(x=>x.id===a.id);if(i<0)ADS.push(clean);else ADS.splice(i,1,clean);all()}}
+async function delAd(a){if(db)await db.doc('anuncios/'+a.id).delete();else{ADS=ADS.filter(x=>x.id!==a.id);all()}}
+
+/* ---------- IA ---------- */
+async function getBlobs(a){const out=[];for(const id of (a.frames||[]).slice(0,4)){if(memBlobs[id]){out.push(memBlobs[id]);continue}try{const r=await fetch('/_blob/'+encodeURIComponent(id));if(r.ok){const b=await r.blob();memBlobs[id]=b;out.push(b)}}catch(e){}}return out}
+function adText(a){return `Concorrente: ${a.conc}\nPlataforma: ${a.plat}\nFormato: ${a.form}\nHeadline: ${a.head}\nTexto: ${a.txt||'(não informado)'}\nOferta/preço: ${a.of||'(não informado)'}\nDias no ar: ${dias(a)}${a.fim?' (já pausado)':' (ainda ativo)'}\nVariações: ${a.vars}\nPosicionamentos: ${(a.pos||[]).join(', ')}\nReativações: ${a.re}\nEngajamento/CTR (0-100): ${a.eng}\nScore estimado: ${score(a)}/100\nComentários do público:\n${a.com||'(nenhum)'}`}
+function iaErr(e){return e&&e.code==='rate_limited'?'Limite de uso da IA atingido. Tente de novo em alguns minutos.':e&&e.code==='not_granted'?'A IA não foi liberada para esta página.':'A IA não respondeu: '+((e&&e.message)||e)}
+
+async function analisar(a){if(!sample){$('d-err').textContent='A IA não está disponível nesta visualização.';return}
+ S.busy='Analisando o criativo com IA…';det();
+ try{const imgs=await getBlobs(a);const lim=await sample.limits().catch(()=>({}));
+  const prompt=`Você é analista de tráfego pago de e-commerce da Mormaii (kimonos de jiu-jitsu e surfwear). Analise este anúncio de um CONCORRENTE.\n\n${adText(a)}\n\n${imgs.length&&lim.images?`Seguem ${imgs.length} imagem(ns) do criativo (print ou quadros do vídeo em ordem).`:'Não há imagens; analise pelo texto.'}\n\nClassifique o tipo em EXATAMENTE um destes: ${TIPOS.map(t=>JSON.stringify(t)).join(', ')}.\nResponda só com JSON, em português, neste formato:\n{"tipo":"...","gancho":"o que prende nos 2 primeiros segundos","oferta":"oferta e condição comercial","prova":"prova ou argumento técnico usado","cta":"chamada para ação","objecoes":["até 4 dúvidas ou objeções do público, tiradas dos comentários ou prováveis"],"porque":"em até 2 frases, por que este anúncio provavelmente performa (ou não), usando os sinais do score","sugestao":"em até 2 frases, como a Mormaii pode usar esse padrão, com uma prova real dela (${PROVAS})"}`;
+  const v=await sample.json(prompt,{images:lim.images?imgs:undefined,modelTier:'default'});
+  if(!v||typeof v!=='object')throw new Error('resposta vazia');
+  if(!TIPOS.includes(v.tipo))v.tipo=TIPOS.find(t=>String(v.tipo||'').toLowerCase().includes(t.split(' ')[0].toLowerCase()))||String(v.tipo||'Não identificado');
+  v.objecoes=Array.isArray(v.objecoes)?v.objecoes.slice(0,4).map(String):[];
+  S.busy='';await putAd({...a,ia:{tipo:String(v.tipo),gancho:String(v.gancho||''),oferta:String(v.oferta||''),prova:String(v.prova||''),cta:String(v.cta||''),objecoes:v.objecoes,porque:String(v.porque||''),sugestao:String(v.sugestao||''),em:Date.now()}});
+ }catch(e){S.busy='';det();$('d-err').textContent=iaErr(e);return}
+ S.busy='';det();}
+
+async function roteiro(a){if(!sample){$('d-err').textContent='A IA não está disponível nesta visualização.';return}
+ S.busy='Escrevendo o roteiro…';det();
+ try{const prompt=`Crie um roteiro de vídeo 9:16 da MORMAII inspirado no padrão vencedor deste anúncio de concorrente. Não copie textos do concorrente.\n\nANÚNCIO DE REFERÊNCIA\n${adText(a)}\n${a.ia?`Análise: tipo ${a.ia.tipo}; gancho ${a.ia.gancho}; prova ${a.ia.prova}; objeções ${(a.ia.objecoes||[]).join('; ')}`:''}\n\nREGRAS DA MORMAII\n- O vídeo é montado só com cenas de um catálogo pronto. Categorias permitidas para "cena": ${CENAS.join(', ')}.\n- Estrutura: gancho (0 a 2 s) → uma ideia por corte → prova → card final de oferta (2 a 4 s). Total entre 12 e 20 s.\n- Headline = 2 frases curtas paralelas (ex.: "Aguenta o mar. Aguenta o tatame."). Textos de tela curtos, no máximo 6 palavras.\n- Provas reais disponíveis: ${PROVAS}.\n- "destaque" = 1 palavra do texto que vai em turquesa, ou null.\n- Se houver objeção do público, responda a ela em uma cena ou no CTA.\n\nResponda só com JSON:\n{"titulo":"headline em 2 frases","tipo":"um destes: ${TIPOS.join(' | ')}","cenas":[{"cena":"categoria","trecho":"0-2s","duracao":2,"texto":"...","destaque":"palavra ou null"}],"card_final":{"duracao":3,"oferta":"...","cta":"..."},"legenda":"legenda do post, até 2 frases"}`;
+  const v=await sample.json(prompt,{modelTier:'default'});
+  if(!v||!Array.isArray(v.cenas))throw new Error('o roteiro veio sem cenas');
+  v.cenas=v.cenas.map(c=>({cena:CENAS.includes(c.cena)?c.cena:'close',trecho:String(c.trecho||''),duracao:+c.duracao||2,texto:String(c.texto||''),destaque:c.destaque&&c.destaque!=='null'?String(c.destaque):null}));
+  const r={referencia:{concorrente:a.conc,anuncio:a.head,score:score(a)},formato:'1080x1920',fonte:'Barlow Condensed italic',titulo:String(v.titulo||''),tipo:String(v.tipo||''),cenas:v.cenas,card_final:v.card_final||{duracao:3,oferta:'10x sem juros · 10% no Pix · frete grátis',cta:'Compre agora'},legenda:String(v.legenda||'')};
+  S.roteiro[a.id]=r;S.busy='';await putAd({...a,roteiro:r});
+ }catch(e){S.busy='';det();$('d-err').textContent=iaErr(e);return}
+ S.busy='';det();}
+
+async function relatorio(){const box=$('rep'),b=$('b-rep');
+ if(!sample){box.innerHTML='<p class="err">A IA não está disponível nesta visualização.</p>';return}
+ if(!ADS.length){box.innerHTML='<p class="small">Cadastre anúncios primeiro.</p>';return}
+ b.disabled=true;box.innerHTML='<p class="small">Lendo o top 10…</p>';
+ try{const top=ranked().slice(0,10).map((x,i)=>`#${i+1} score ${x.s} | ${x.a.conc} | ${x.a.plat} | "${x.a.head}" | ${dias(x.a)} dias${x.a.fim?' pausado':' ativo'} | ${x.a.vars} variações | oferta: ${x.a.of||'-'}${x.a.ia?` | tipo: ${x.a.ia.tipo} | gancho: ${x.a.ia.gancho} | objeções: ${(x.a.ia.objecoes||[]).join('; ')}`:''} | comentários: ${(x.a.com||'').replace(/\n/g,'; ')||'-'}`).join('\n');
+  const novos=ADS.filter(a=>dnum(hoje())-dnum(a.ini)<7).map(a=>`${a.conc}: "${a.head}"`).join('; ')||'nenhum';
+  const v=await sample.json(`Você é analista de tráfego pago da Mormaii (kimonos de jiu-jitsu e surfwear). Escreva o relatório semanal de concorrentes a partir deste ranking (score estimado por sinais públicos: dias no ar, variações, posicionamentos, reativações e engajamento).\n\nTOP 10\n${top}\n\nAnúncios iniciados nos últimos 7 dias: ${novos}\nTotal cadastrado: ${ADS.length} anúncios de ${new Set(ADS.map(a=>a.conc)).size} concorrentes.\n\nUse só os dados acima, sem inventar números. Responda só com JSON em português:\n{"resumo":"2 frases com a principal conclusão","padroes":["até 4 padrões de criativo, gancho ou oferta"],"alertas":["até 4 movimentos de concorrentes que merecem atenção"],"proximo_criativo":"o criativo que a Mormaii deveria produzir esta semana, em 2 frases, com tipo, gancho e prova"}`,{modelTier:'default'});
+  const L=a=>Array.isArray(a)&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="small">Nada a destacar.</p>';
+  box.innerHTML=`<p><b>${esc(v.resumo)}</b></p><div class="small">Padrões</div>${L(v.padroes)}<div class="small">Alertas</div>${L(v.alertas)}<div class="note"><b>Próximo criativo:</b> ${esc(v.proximo_criativo)}</div><p class="small">Gerado em ${new Date().toLocaleString('pt-BR')}</p>`;
+ }catch(e){box.innerHTML=`<p class="err">${esc(iaErr(e))}</p>`}
+ b.disabled=false;}
+
+/* ---------- exemplos ---------- */
+const EX=[['Concorrente A','Meta','Vídeo 9:16','Faixa preta testou. Aprovou.',47,6,['Feed','Reels','Stories'],1,78,'10x sem juros + frete grátis','Lavei 30 vezes e não encolheu. Trançado 450 g/m².','Encolhe?\nTabela de tamanho\nPrazo de entrega'],['Concorrente B','TikTok','Vídeo 9:16','Azul? Preto? Branco?',33,5,['Feed','Reels'],0,91,'Cupom 15% primeira compra','3 cores a pronta entrega.','Tem infantil?\nCor desbota?'],['Concorrente A','Meta','Carrossel','Natal no tatame. Kimono novo.',21,8,['Feed','Reels','Stories'],2,64,'20% Pix + brinde faixa','Último dia para chegar antes do Natal.','Chega a tempo?\nTroca de tamanho'],['Concorrente C','Meta','Vídeo 9:16','Sal no rosto. Sol nas costas.',58,3,['Feed','Reels','Stories'],1,55,'Frete grátis acima de R$ 299','Proteção UV 50+, secagem rápida.','Veste pequeno?'],['Concorrente B','Meta','Vídeo 9:16','Gola reforçada. Pegada firme.',39,4,['Feed','Reels'],0,70,'12x sem juros','Gola em EVA, costura dupla.','Pesa muito?\nAceita IBJJF?'],['Concorrente D','Mercado Livre','Produto patrocinado','Kimono trançado A1-A4',64,2,['Feed'],0,60,'R$ 349 · Full · 12x','+1.200 vendidos, 4,8 estrelas.','Tamanho A2 serve 1,80 m?'],['Concorrente C','TikTok','Vídeo 9:16','Do treino ao pódio.',26,3,['Feed','Reels'],1,83,'','Atleta acordando 5h, primeira queda do dia.',''],['Concorrente B','Meta','Estático 4:5','Sinta a diferença.',6,1,['Feed'],0,22,'10% Pix','Kimono dobrado com caixa de texto.','']];
+async function loadEx(){const b=$('b-ex');b.disabled=true;status('Carregando exemplos…');
+ try{for(const e of EX){const [conc,plat,form,head,d,vars,pos,re,eng,of,txt,com]=e;const ia=d<10&&plat!=='Mercado Livre';await putAd({id:'ex-'+uid(),ex:true,conc,plat,form,head,ini:ago(d-1),fim:ia?ago(0):null,vars,pos,re,eng,of,txt,com,link:'',frames:[],criado:Date.now()})}
+  status(db?'Exemplos carregados. Eles ficam marcados como "exemplo" e podem ser apagados no fim da página.':'Exemplos carregados só nesta sessão (banco de dados indisponível).');
+ }catch(e){status('Não foi possível carregar os exemplos: '+(e.message||e))}b.disabled=false;}
+async function clearEx(){const ex=ADS.filter(a=>a.ex);for(const a of ex)await delAd(a);status(ex.length+' exemplos apagados.')}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const act=b.dataset.act,a=ADS.find(x=>x.id===S.sel);
+ if(b.id==='b-novo'||act==='novo')openForm(null);
+ else if(b.id==='b-ex'||act==='ex')loadEx();
+ else if(b.id==='f-cancel'){$('formbox').hidden=true;pendingFrames=[]}
+ else if(b.id==='f-save')saveForm();
+ else if(b.dataset.p){S.plat=b.dataset.p;filters();list()}
+ else if(b.dataset.id){S.sel=b.dataset.id;list();det();if(innerWidth<900)$('det').scrollIntoView({behavior:'smooth'})}
+ else if(b.id==='wreset'){S.w={...W0};weights();all()}
+ else if(b.id==='b-rep')relatorio();
+ else if(b.id==='b-clr')clearEx();
+ else if(b.id==='b-exp'){try{await navigator.clipboard.writeText(JSON.stringify(ADS,null,2));$('exp-msg').textContent='Copiado.'}catch(x){$('exp-msg').textContent='O navegador bloqueou a cópia.'}}
+ else if(!a)return;
+ else if(act==='ia')analisar(a);
+ else if(act==='rot')roteiro(a);
+ else if(act==='edit')openForm(a);
+ else if(act==='del'){if(b.dataset.sure){await delAd(a);S.sel=null;all()}else{b.dataset.sure='1';b.textContent='Confirmar exclusão'}}
+ else if(act==='copy'){const r=S.roteiro[a.id]||a.roteiro;try{await navigator.clipboard.writeText(JSON.stringify(r,null,2));$('cmsg').textContent='Copiado.'}catch(x){$('cmsg').textContent='Selecione o texto e copie.'}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='fc'){S.conc=e.target.value;list()}else if(e.target.id==='f-img')onFile()});
+document.addEventListener('input',e=>{const k=e.target.dataset.w;if(k){S.w[k]=+e.target.value;$('wv-'+k).textContent=e.target.value;kpis();list();det();patterns()}if(e.target.id==='f-eng')$('f-engv').textContent=e.target.value});
+addEventListener('claude:export',e=>e.detail.setRows('#list',ranked().map((x,i)=>({'#':i+1,Concorrente:x.a.conc,Plataforma:x.a.plat,Anúncio:x.a.head,Tipo:x.a.ia?x.a.ia.tipo:'',Dias:dias(x.a),Variações:x.a.vars,Score:x.s}))));
+
+/* ---------- início ---------- */
+weights();all();
+(async()=>{const c=window.claude;if(!c||!c.use){status('Banco de dados indisponível nesta visualização: os dados ficam só nesta sessão.');return}
+ c.use('sample').then(s=>{sample=s}).catch(()=>{});
+ c.use('assets').then(s=>{assets=s}).catch(()=>{});
+ let t=setTimeout(()=>status('O banco de dados está demorando a responder…'),10000);
+ try{db=await c.use('db');
+  if(!db){clearTimeout(t);status('Banco de dados indisponível (é preciso estar conectado): os dados ficam só nesta sessão.');return}
+  db.collection('anuncios').onSnapshot(snap=>{clearTimeout(t);ADS=snap.docs.map(d=>({...d.data(),id:d.id}));if(S.sel&&!ADS.some(a=>a.id===S.sel))S.sel=null;if(!S.sel&&ADS.length)S.sel=ranked()[0].a.id;all();status(ADS.length?'Dados salvos e sincronizados.':'Banco conectado. Cadastre o primeiro anúncio ou carregue os exemplos.')},err=>{clearTimeout(t);status('Erro ao ler o banco: '+(err&&err.message||err))});
+ }catch(e){clearTimeout(t);db=null;status('Banco de dados indisponível: os dados ficam só nesta sessão.')}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

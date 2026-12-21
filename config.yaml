@@ -1,0 +1,67 @@
+# Configuração do Radar de concorrentes
+# Edite esta lista com os concorrentes reais antes de rodar "coletar".
+
+concorrentes:
+  - nome: Concorrente A
+    # Link da Biblioteca de Anúncios da Meta filtrado pela página do concorrente.
+    # Abra https://www.facebook.com/ads/library/ , busque a página, escolha "Brasil" e "Todos os anúncios"
+    # e copie o endereço do navegador.
+    meta_url: "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=BR&view_all_page_id=COLOQUE_O_ID_DA_PAGINA"
+    # Palavras para buscar o concorrente no TikTok Creative Center (opcional)
+    tiktok_busca: ""
+  - nome: Concorrente B
+    meta_url: ""
+    tiktok_busca: ""
+
+coleta:
+  anuncios_por_concorrente: 100     # limite por concorrente em cada coleta
+  apenas_ativos: false              # false = traz ativos e pausados (melhor para medir dias no ar)
+  # Atores da Apify usados na coleta. Troque se preferir outro.
+  apify_ator_meta: "apify~facebook-ads-scraper"
+  apify_ator_tiktok: ""             # ex.: um ator do TikTok Creative Center. Vazio = não coleta TikTok
+  tiktok_pais: "BR"
+
+score:
+  # Pesos de cada sinal (não precisam somar 100: o score é a média ponderada)
+  pesos:
+    dias: 40          # dias no ar
+    variacoes: 25     # variações do mesmo criativo
+    posicionamentos: 15
+    reativacoes: 10
+    engajamento: 10
+  # Valor que vale 100 pontos em cada sinal
+  teto:
+    dias: 60
+    variacoes: 6
+    posicionamentos: 3
+    reativacoes: 2
+  engajamento_padrao: 50   # usado quando a plataforma não informa engajamento (Meta, Google)
+  vencedor: 70             # score a partir do qual o anúncio é "provável vencedor"
+  validacao: 45
+
+ia:
+  # Quantos anúncios do topo vão para a análise de IA em cada rodada
+  analisar_top: 20
+  # Não reanalisa um anúncio já analisado nos últimos N dias
+  reanalisar_apos_dias: 14
+
+marca:
+  nome: Mormaii
+  segmento: "kimonos de jiu-jitsu e surfwear"
+  tipos_de_criativo:
+    - 'Lifestyle "Mar e tatame"'
+    - Oferta sazonal
+    - Raio X do produto
+    - Escolha a cor
+    - Origem e fábrica
+    - Narrativa de atleta
+    - UGC / depoimento
+    - Motion simples
+  cenas_do_catalogo: [surf, treino, atleta, modelo, close, fábrica, produto 3D, infantil, UGC, cards finais]
+  provas: "trançado 420 g/m², 100% algodão, gola em EVA, calça ripstop, bordado nos ombros, reforços, feito no Brasil"
+  oferta_padrao: "10x sem juros · 10% no Pix · frete grátis"
+  regras_de_roteiro: |
+    - Estrutura: gancho (0 a 2 s) -> uma ideia por corte -> prova -> card final de oferta (2 a 4 s). Total de 12 a 20 s.
+    - Headline = 2 frases curtas paralelas (ex.: "Aguenta o mar. Aguenta o tatame.").
+    - Textos de tela curtos, no máximo 6 palavras. A palavra de destaque vai entre asteriscos (*palavra*) e sai em turquesa.
+    - Nunca copiar texto, imagem, pessoas ou marca do concorrente: só a estrutura.

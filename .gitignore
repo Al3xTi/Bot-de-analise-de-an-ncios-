@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+dados/*.db
+saida/*
+!saida/.gitkeep
+.pytest_cache/

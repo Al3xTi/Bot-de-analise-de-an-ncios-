@@ -20,6 +20,7 @@ O Radar de concorrentes alimenta a parte 1 com o que funciona no nicho.
 | `web/radar-teste/` | Site de teste: cadastro manual de anúncios, score, análise e roteiro com IA. Funciona como artifact do Claude, que fornece a IA e o banco de dados |
 | `web/radar-prototipo/` | Protótipo navegável com dados fictícios, abre direto no navegador |
 | `docs/relatorio-bot.md` | Relatório do projeto: fontes de dados, score, funções e próximas melhorias |
+| `docs/pesquisa-tiktok-mercadolivre-2026-12-21.md` | Concorrentes no TikTok e no Mercado Livre (21/12/2026) |
 | `tests/` | Testes automáticos |
 
 ---
@@ -81,7 +82,23 @@ O `.env` tem senhas: não envie esse arquivo para ninguém nem para o GitHub. O 
 
 ### 4. Cadastrar os concorrentes
 
-No `config.yaml`, troque os concorrentes de exemplo pelos reais. Para cada um:
+O `config.yaml` já vem com os 17 concorrentes do levantamento de 21/12/2026: Voūk, Suerte, Panzer Army, KVRA, Keiko, Kingz, Koral, Atama, Venum, Hyperfly, Shoyoroll, Tatami Fightwear, Albino & Preto, Grap Fightwear, Rip Curl, Quiksilver e Billabong. Onze deles têm links de anúncios (`meta_anuncios`). Na primeira coleta, o bot descobre a página de cada um e anota o `meta_url` em `dados/paginas_descobertas.txt`; copie esse link para o `config.yaml` e, daí em diante, a coleta traz todos os anúncios da página.
+
+Os 27 anúncios de referência do levantamento estão em `dados/referencias_2026-12-21.csv`. Para começar o histórico com eles:
+
+```bash
+python main.py importar dados/referencias_2026-12-21.csv
+```
+
+Eles usam o mesmo ID da coleta automática, então a coleta seguinte atualiza esses anúncios em vez de duplicá-los.
+
+Em 21/12/2026 também foram procurados no TikTok e no Mercado Livre:
+
+- O campo `tiktok_conta` de cada concorrente guarda a conta encontrada. A coleta do TikTok usa essa conta quando `tiktok_busca` está vazio. Na época, a Vouk tinha 71,6 mil seguidores, a Venum Brasil 46,2 mil e a Panzer Army 12,9 mil; a conta de jiu-jitsu da Mormaii tinha 13.
+- O campo `mercadolivre_busca` guarda o termo de busca de cada marca no Mercado Livre. Akira e Dragão entraram na lista porque lideram a busca "kimono" com preços de entrada.
+- `dados/mercadolivre_2026-12-21.csv` tem 12 produtos de concorrentes vistos no Mercado Livre, com preço e nota. Neles, `inicio` é a data em que foram vistos, não a de publicação. Importe com `python main.py importar dados/mercadolivre_2026-12-21.csv`.
+
+Para os concorrentes ainda sem link (Keiko, Kingz, Koral, Atama, Venum e Albino & Preto), ou para trocar de concorrente:
 
 1. Abra a [Biblioteca de Anúncios da Meta](https://www.facebook.com/ads/library/).
 2. Escolha **Brasil** e **Todos os anúncios** e busque a página do concorrente.

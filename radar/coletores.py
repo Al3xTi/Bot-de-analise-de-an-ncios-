@@ -126,18 +126,41 @@ def normalizar_meta(item, concorrente):
 
 
 def coletar_meta(concorrente, cfg):
+    """Coleta pela página do concorrente (meta_url) ou, se não houver, pelos links de anúncios (meta_anuncios)."""
     url = concorrente.get("meta_url") or ""
-    if not url or "COLOQUE" in url:
+    urls = [url] if url and "COLOQUE" not in url else [u for u in concorrente.get("meta_anuncios") or [] if u]
+    if not urls:
         return []
     c = cfg["coleta"]
     entrada = {
         # Nomes de campo do ator apify/facebook-ads-scraper. Se usar outro ator, ajuste aqui.
-        "startUrls": [{"url": url}],
+        "startUrls": [{"url": u} for u in urls],
         "resultsLimit": c["anuncios_por_concorrente"],
         "activeStatus": "active" if c.get("apenas_ativos") else "",
     }
-    itens = _apify(c["apify_ator_meta"], entrada)
-    return [normalizar_meta(i, concorrente["nome"]) for i in itens if isinstance(i, dict)]
+    itens = [i for i in _apify(c["apify_ator_meta"], entrada) if isinstance(i, dict)]
+    if not url:
+        _registrar_paginas(concorrente["nome"], itens)
+    return [normalizar_meta(i, concorrente["nome"]) for i in itens]
+
+
+def _registrar_paginas(nome, itens, arquivo="dados/paginas_descobertas.txt"):
+    """Anota o link da página de cada concorrente achado a partir de um anúncio, para colar no meta_url."""
+    paginas = {}
+    for i in itens:
+        pid = _g(i, "pageID", "pageId")
+        if pid:
+            paginas[str(pid)] = _g(i, "pageName", "snapshot.pageName") or nome
+    if not paginas:
+        return
+    from pathlib import Path
+    Path(arquivo).parent.mkdir(parents=True, exist_ok=True)
+    with open(arquivo, "a", encoding="utf-8") as f:
+        for pid, pnome in paginas.items():
+            link = ("https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL"
+                    f"&view_all_page_id={pid}")
+            f.write(f"{date.today().isoformat()} | {nome} | página: {pnome} | meta_url: \"{link}\"\n")
+            print(f"    página descoberta para {nome} ({pnome}): {link}")
 
 
 # ---------------------------------------------------------------- TikTok
@@ -186,7 +209,7 @@ def normalizar_tiktok(item, concorrente):
 
 def coletar_tiktok(concorrente, cfg):
     c = cfg["coleta"]
-    busca = concorrente.get("tiktok_busca")
+    busca = concorrente.get("tiktok_busca") or concorrente.get("tiktok_conta")
     if not c.get("apify_ator_tiktok") or not busca:
         return []
     entrada = {"keyword": busca, "country": c.get("tiktok_pais", "BR"), "maxItems": c["anuncios_por_concorrente"]}

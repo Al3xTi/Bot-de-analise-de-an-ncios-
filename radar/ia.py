@@ -114,6 +114,7 @@ def roteiro(a, score, cfg):
            f"objeções {'; '.join(ia.get('objecoes') or [])}\n" if ia else "")
         + f"\nREGRAS\n- O vídeo é montado só com cenas de um catálogo pronto. Categorias permitidas em \"cena\": "
         f"{', '.join(m['cenas_do_catalogo'])}.\n{m['regras_de_roteiro']}\n- Provas reais disponíveis: {m['provas']}.\n"
+        f"- Produtos da marca para escolher: {', '.join(m.get('produtos') or []) or 'kimono'}.\n"
         "- Se houver objeção do público, responda a ela em uma cena ou no CTA.\n\n"
         "Responda só com JSON:\n"
         '{"titulo":"headline em 2 frases","tipo":"tipo de criativo","cenas":[{"cena":"categoria","trecho":"0-2s",'

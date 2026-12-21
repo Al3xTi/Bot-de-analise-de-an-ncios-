@@ -2,15 +2,156 @@
 # Edite esta lista com os concorrentes reais antes de rodar "coletar".
 
 concorrentes:
-  - nome: Concorrente A
-    # Link da Biblioteca de Anúncios da Meta filtrado pela página do concorrente.
-    # Abra https://www.facebook.com/ads/library/ , busque a página, escolha "Brasil" e "Todos os anúncios"
-    # e copie o endereço do navegador.
-    meta_url: "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=BR&view_all_page_id=COLOQUE_O_ID_DA_PAGINA"
-    # Palavras para buscar o concorrente no TikTok Creative Center (opcional)
-    tiktok_busca: ""
-  - nome: Concorrente B
+  # Lista tirada do documento "Referências de anúncio em animação para a Mormaii" (21/12/2026).
+  # Para cada concorrente, a coleta usa:
+  #   meta_url      -> link da Biblioteca de Anúncios filtrado pela PÁGINA (traz todos os anúncios). O melhor.
+  #   meta_anuncios -> links de anúncios específicos. Na primeira coleta o bot descobre a página
+  #                    e grava o meta_url sugerido em dados/paginas_descobertas.txt.
+  #   tiktok_conta       -> conta do TikTok encontrada em 21/12/2026 (confira o selo de verificado)
+  #   mercadolivre_busca -> termo de busca do concorrente no Mercado Livre
+  # Concorrentes sem meta_url nem meta_anuncios ficam fora da coleta da Meta até você preencher.
+  - nome: "Voūk"
+    mercadolivre_busca: "kimono vouk"
+    tiktok_conta: "voukbrasil"
+    segmento: "kimonos e rash guards"
     meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=815556990159016"
+    tiktok_busca: ""
+  - nome: "Suerte"
+    mercadolivre_busca: "kimono suerte"
+    tiktok_conta: "suerte.jiu.jitsu"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1551693219962250"
+      - "https://www.facebook.com/ads/library/?id=2605883619932346"
+      - "https://www.facebook.com/ads/library/?id=1532997458655466"
+      - "https://www.facebook.com/ads/library/?id=2499048573912975"
+    tiktok_busca: ""
+  - nome: "Panzer Army"
+    tiktok_conta: "panzer.bjjarmy"
+    segmento: "kimonos e no-gi"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=2091511008457026"
+      - "https://www.facebook.com/ads/library/?id=2111730779727774"
+    tiktok_busca: ""
+  - nome: "KVRA"
+    mercadolivre_busca: "kimono kvra"
+    tiktok_conta: "kvraco"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1644415480677514"
+      - "https://www.facebook.com/ads/library/?id=1401946188041257"
+      - "https://www.facebook.com/ads/library/?id=1574133144016598"
+    tiktok_busca: ""
+  - nome: "Keiko"
+    mercadolivre_busca: "kimono keiko"
+    tiktok_conta: "keikosports_br"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Kingz"
+    tiktok_conta: "kingzkimonos"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Koral"
+    mercadolivre_busca: "kimono koral"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Atama"
+    mercadolivre_busca: "kimono atama"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Venum"
+    mercadolivre_busca: "kimono venum"
+    tiktok_conta: "venum_br"
+    segmento: "fightwear"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Hyperfly"
+    tiktok_conta: "hyperfly"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=4639463456330968"
+    tiktok_busca: ""
+  - nome: "Shoyoroll"
+    tiktok_conta: "shoyorollbrand"
+    segmento: "kimonos premium"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1514055980540109"
+    tiktok_busca: ""
+  - nome: "Tatami Fightwear"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1479318257423078"
+    tiktok_busca: ""
+  - nome: "Albino & Preto"
+    tiktok_conta: "albinoandpreto"
+    segmento: "kimonos"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Grap Fightwear"
+    segmento: "no-gi (Chile)"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1151276590858467"
+    tiktok_busca: ""
+  - nome: "Rip Curl"
+    tiktok_conta: "ripcurl"
+    segmento: "surfwear"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=954293301061859"
+      - "https://www.facebook.com/ads/library/?id=1286531550265510"
+      - "https://www.facebook.com/ads/library/?id=2384302668998311"
+      - "https://www.facebook.com/ads/library/?id=1091764046699060"
+      - "https://www.facebook.com/ads/library/?id=1153697897417200"
+      - "https://www.facebook.com/ads/library/?id=1110567371441803"
+      - "https://www.facebook.com/ads/library/?id=1841054510351762"
+      - "https://www.facebook.com/ads/library/?id=1032428026488764"
+    tiktok_busca: ""
+  - nome: "Quiksilver"
+    tiktok_conta: "quiksilver"
+    segmento: "surfwear"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1922389658778780"
+      - "https://www.facebook.com/ads/library/?id=1479086364332193"
+      - "https://www.facebook.com/ads/library/?id=1933297187813749"
+    tiktok_busca: ""
+  - nome: "Billabong"
+    tiktok_conta: "billabong"
+    segmento: "surfwear"
+    meta_url: ""
+    meta_anuncios:
+      - "https://www.facebook.com/ads/library/?id=1119707207331235"
+    tiktok_busca: ""
+  - nome: "Akira"
+    segmento: "kimonos de entrada (lidera a busca 'kimono' no Mercado Livre)"
+    mercadolivre_busca: "kimono akira"
+    meta_url: ""
+    meta_anuncios: []
+    tiktok_busca: ""
+  - nome: "Dragão"
+    segmento: "kimonos de entrada e infantis"
+    mercadolivre_busca: "kimono dragao"
+    meta_url: ""
+    meta_anuncios: []
     tiktok_busca: ""
 
 coleta:
@@ -59,6 +200,8 @@ marca:
     - Motion simples
   cenas_do_catalogo: [surf, treino, atleta, modelo, close, fábrica, produto 3D, infantil, UGC, cards finais]
   provas: "trançado 420 g/m², 100% algodão, gola em EVA, calça ripstop, bordado nos ombros, reforços, feito no Brasil"
+  tiktok_conta: "mormaii.jiu.jitsu"
+  produtos: ["Kimono Surf Pro", "Rash No-Gi", "Bermuda No-Gi", "Ocean No-Gi feminina"]
   oferta_padrao: "10x sem juros · 10% no Pix · frete grátis"
   regras_de_roteiro: |
     - Estrutura: gancho (0 a 2 s) -> uma ideia por corte -> prova -> card final de oferta (2 a 4 s). Total de 12 a 20 s.

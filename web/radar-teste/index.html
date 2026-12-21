@@ -159,6 +159,21 @@ pre{background:light-dark(#0d1b3d,#050b19);color:#d7f7f7;border-radius:8px;paddi
  </div>
 </section>
 
+<style>
+.conc{padding:28px 0}
+.conc table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+.conc th,.conc td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.conc th{font-size:13px;color:var(--mut);font-weight:600}
+.conc td.n{text-align:right;white-space:nowrap}
+.conc tr.me td{background:light-dark(#e8f8f8,#0d2b33)}
+.fol{display:block;height:6px;background:var(--hot);border-radius:3px;margin-top:4px;min-width:2px}
+</style>
+<section class="wrap conc">
+ <h2>Concorrentes</h2>
+ <p class="small" style="margin-top:-6px">Presença no TikTok (seguidores da conta que parece oficial, busca de 21/12/2026) e no Mercado Livre (anúncios achados em páginas do site indexadas pela busca). A Mormaii aparece destacada para comparação.</p>
+ <div class="scroll"><table class="stack" id="conc-t"><thead><tr><th>Marca</th><th>TikTok</th><th>Seguidores</th><th>Mercado Livre</th><th>No radar</th></tr></thead><tbody id="conc-b"><tr><td colspan="5" class="small">Carregando…</td></tr></tbody></table></div>
+</section>
+
 <style>.foot{padding:22px 0 40px}.foot details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px}.foot summary{cursor:pointer;font-weight:600;min-height:28px}</style>
 <section class="wrap foot">
  <details>
@@ -239,7 +254,13 @@ function patterns(){const top=ranked().slice(0,10).filter(x=>x.a.ia),cnt={};top.
 function thermo(){const g={};ADS.forEach(a=>{const o=g[a.conc]||(g[a.conc]={at:0,nov:0});if(!a.fim)o.at++;if(dnum(hoje())-dnum(a.ini)<7)o.nov++});const e=Object.entries(g).sort((x,y)=>y[1].at-x[1].at),mx=Math.max(1,...e.map(x=>x[1].at));
  $('thermo').innerHTML=e.length?e.map(([k,v])=>`<div class="thr"><span>${esc(k)}</span><span>${v.at} ativos${v.nov?` · <b style="color:var(--hot)">+${v.nov} novos</b>`:''}</span><div class="bt"><i style="width:${v.at/mx*100}%"></i></div></div>`).join(''):'<p class="small">Sem anúncios cadastrados.</p>';}
 
-function all(){if(!S.sel&&ADS.length)S.sel=ranked()[0].a.id;kpis();filters();list();det();patterns();thermo();}
+function all(){if(!S.sel&&ADS.length)S.sel=ranked()[0].a.id;kpis();filters();list();det();patterns();thermo();concs();}
+let CONC=[];
+const fmtN=n=>n==null?'—':n>=1000?(n/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':String(n);
+function concs(){const b=$('conc-b');if(!b)return;if(!CONC.length){b.innerHTML='<tr><td colspan="5" class="small">Sem dados de concorrentes.</td></tr>';return}
+ const mx=Math.max(1,...CONC.map(c=>c.tiktok_seg||0)),cnt={};ADS.forEach(a=>{const k=(a.conc||'').toLowerCase();cnt[k]=(cnt[k]||0)+1});
+ b.innerHTML=CONC.slice().sort((x,y)=>(y.tiktok_seg||0)-(x.tiktok_seg||0)).map(c=>{const h=String(c.tiktok||'').replace(/[^a-z0-9._]/gi,'');
+  return `<tr class="${c.mormaii?'me':''}"><td><b>${esc(c.nome)}</b><div class="small">${esc(c.segmento||'')}</div></td><td>${h?`<a href="https://www.tiktok.com/@${h}">@${esc(h)}</a>`:'<span class="small">não encontrado</span>'}</td><td class="n">${fmtN(c.tiktok_seg)}${c.tiktok_seg?`<span class="fol" style="width:${Math.max(2,c.tiktok_seg/mx*100)}%"></span>`:''}</td><td>${esc(c.ml||'não encontrado')}</td><td class="n">${cnt[String(c.nome).toLowerCase()]||0}</td></tr>`}).join('');}
 
 /* ---------- formulário ---------- */
 function openForm(a){S.edit=a?a.id:null;pendingFrames=[];$('formbox').hidden=false;$('f-title').textContent=a?'Editar anúncio':'Cadastrar anúncio';$('f-err').textContent='';
@@ -360,6 +381,7 @@ weights();all();
  let t=setTimeout(()=>status('O banco de dados está demorando a responder…'),10000);
  try{db=await c.use('db');
   if(!db){clearTimeout(t);status('Banco de dados indisponível (é preciso estar conectado): os dados ficam só nesta sessão.');return}
+  db.collection('concorrentes').onSnapshot(snap=>{CONC=snap.docs.map(d=>({...d.data(),id:d.id}));concs()},()=>{});
   db.collection('anuncios').onSnapshot(snap=>{clearTimeout(t);ADS=snap.docs.map(d=>({...d.data(),id:d.id}));if(S.sel&&!ADS.some(a=>a.id===S.sel))S.sel=null;if(!S.sel&&ADS.length)S.sel=ranked()[0].a.id;all();status(ADS.length?'Dados salvos e sincronizados.':'Banco conectado. Cadastre o primeiro anúncio ou carregue os exemplos.')},err=>{clearTimeout(t);status('Erro ao ler o banco: '+(err&&err.message||err))});
  }catch(e){clearTimeout(t);db=null;status('Banco de dados indisponível: os dados ficam só nesta sessão.')}
 })();

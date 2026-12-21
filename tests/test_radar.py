@@ -70,3 +70,25 @@ def test_reativacao_e_alerta(tmp_path):
     r = ranking(banco, CFG)
     tipos = [k for k, _ in detectar(banco, r, CFG)]
     assert "escalando" in tipos
+
+
+def test_referencias_e_coleta_por_anuncio(tmp_path, monkeypatch):
+    lote = coletores.importar_csv(RAIZ / "dados" / "referencias_2026-12-21.csv")
+    assert len(lote) == 27 and lote[0]["id"] == "meta:815556990159016"
+    chamadas = []
+    item = {"adArchiveID": "815556990159016", "pageID": "999", "pageName": "Vouk", "isActive": True,
+            "startDateFormatted": "2023-08-29T07:00:00.000Z", "snapshot": {"body": {"text": "x"}}}
+    monkeypatch.setattr(coletores, "_apify", lambda ator, entrada: chamadas.append(entrada) or [item])
+    monkeypatch.chdir(tmp_path)
+    conc = {"nome": "Voūk", "meta_url": "", "meta_anuncios": ["https://www.facebook.com/ads/library/?id=815556990159016"]}
+    r = coletores.coletar_meta(conc, CFG)
+    assert r[0]["id"] == lote[0]["id"]  # a coleta casa com o anúncio importado do CSV
+    assert chamadas[0]["startUrls"][0]["url"].endswith("815556990159016")
+    assert "view_all_page_id=999" in (tmp_path / "dados" / "paginas_descobertas.txt").read_text(encoding="utf-8")
+
+
+def test_config_e_csv_mercadolivre():
+    nomes = {c["nome"]: c for c in CFG["concorrentes"]}
+    assert nomes["Voūk"]["tiktok_conta"] == "voukbrasil" and "Akira" in nomes and "Dragão" in nomes
+    lote = coletores.importar_csv(RAIZ / "dados" / "mercadolivre_2026-12-21.csv")
+    assert len(lote) == 12 and all(a["plataforma"] == "Mercado Livre" for a in lote)

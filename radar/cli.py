@@ -151,6 +151,11 @@ def cmd_rodar(banco, cfg, args):
             print("Resumo enviado pelo Telegram.")
 
 
+def cmd_testar_api(banco, cfg, args):
+    from . import meta_api
+    meta_api.testar(cfg)
+
+
 def cmd_exemplo(banco, cfg, args):
     cmd_importar(banco, cfg, argparse.Namespace(arquivo=str(RAIZ / "dados" / "exemplo_anuncios.csv")))
     cmd_ranking(banco, cfg, argparse.Namespace(top=20, concorrente=None, plataforma=None))
@@ -166,6 +171,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("coletar", help="Coleta os anúncios dos concorrentes do config.yaml")
+    sub.add_parser("testar-api", help="Testa a API oficial da Biblioteca de Anúncios da Meta com o seu token")
     s = sub.add_parser("importar", help="Importa anúncios de um CSV (cadastro manual)")
     s.add_argument("arquivo")
     s = sub.add_parser("ranking", help="Mostra o ranking no terminal")
@@ -191,7 +197,7 @@ def main(argv=None):
         args.banco = str(RAIZ / "dados" / "exemplo.db")
     banco = Banco(args.banco)
     {"coletar": cmd_coletar, "importar": cmd_importar, "ranking": cmd_ranking, "analisar": cmd_analisar,
-     "roteiro": cmd_roteiro, "relatorio": cmd_relatorio, "rodar": cmd_rodar, "exemplo": cmd_exemplo}[args.comando](banco, cfg, args)
+     "roteiro": cmd_roteiro, "relatorio": cmd_relatorio, "rodar": cmd_rodar, "exemplo": cmd_exemplo, "testar-api": cmd_testar_api}[args.comando](banco, cfg, args)
 
 
 if __name__ == "__main__":

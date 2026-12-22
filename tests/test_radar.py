@@ -78,6 +78,7 @@ def test_referencias_e_coleta_por_anuncio(tmp_path, monkeypatch):
     chamadas = []
     item = {"adArchiveID": "815556990159016", "pageID": "999", "pageName": "Vouk", "isActive": True,
             "startDateFormatted": "2023-08-29T07:00:00.000Z", "snapshot": {"body": {"text": "x"}}}
+    monkeypatch.delenv("META_ACCESS_TOKEN", raising=False)
     monkeypatch.setattr(coletores, "_apify", lambda ator, entrada: chamadas.append(entrada) or [item])
     monkeypatch.chdir(tmp_path)
     conc = {"nome": "Voūk", "meta_url": "", "meta_anuncios": ["https://www.facebook.com/ads/library/?id=815556990159016"]}
@@ -92,3 +93,23 @@ def test_config_e_csv_mercadolivre():
     assert nomes["Voūk"]["tiktok_conta"] == "voukbrasil" and "Akira" in nomes and "Dragão" in nomes
     lote = coletores.importar_csv(RAIZ / "dados" / "mercadolivre_2026-12-21.csv")
     assert len(lote) == 12 and all(a["plataforma"] == "Mercado Livre" for a in lote)
+
+
+def test_api_oficial_meta(tmp_path, monkeypatch):
+    from radar import meta_api
+    monkeypatch.setenv("META_ACCESS_TOKEN", "teste")
+    monkeypatch.chdir(tmp_path)
+    pedidos = []
+    pagina = {"data": [{"id": "111", "page_id": "999", "page_name": "KVRA Oficial", "ad_creation_time": "2026-11-02",
+                        "ad_delivery_start_time": "2026-11-03", "ad_creative_bodies": ["Kimono novo", "Kimono novo 2"],
+                        "ad_creative_link_titles": ["Gold Preto"], "publisher_platforms": ["facebook", "instagram"],
+                        "ad_snapshot_url": "https://www.facebook.com/ads/archive/render_ad/?id=111&access_token=teste"},
+                       {"id": "222", "page_id": "555", "page_name": "Outra Marca", "ad_delivery_start_time": "2026-11-05"}]}
+    monkeypatch.setattr(meta_api, "_get", lambda params, url=None: pedidos.append(params) or pagina)
+    lote = coletores.coletar_meta({"nome": "KVRA", "meta_url": ""}, CFG)
+    assert pedidos[0]["ad_reached_countries"] == "['BR']" and pedidos[0]["ad_type"] == "ALL"
+    assert [a["id"] for a in lote] == ["meta:111"]  # sem página, filtra pelo nome
+    a = lote[0]
+    assert a["headline"] == "Gold Preto" and a["variacoes"] == 2 and a["posicionamentos"] == ["Facebook", "Instagram"]
+    assert "access_token" not in a["link"] and "ad_snapshot_url" not in a["bruto"]
+    assert "view_all_page_id=999" in (tmp_path / "dados" / "paginas_descobertas.txt").read_text(encoding="utf-8")

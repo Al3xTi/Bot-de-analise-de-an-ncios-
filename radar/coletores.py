@@ -126,6 +126,18 @@ def normalizar_meta(item, concorrente):
 
 
 def coletar_meta(concorrente, cfg):
+    """Escolhe a fonte: API oficial da Meta (com META_ACCESS_TOKEN) ou Apify. Veja coleta.fonte_meta no config."""
+    fonte = cfg["coleta"].get("fonte_meta", "auto")
+    if fonte == "api" or (fonte == "auto" and os.getenv("META_ACCESS_TOKEN")):
+        from . import meta_api
+        lote = meta_api.coletar(concorrente, cfg)
+        if not (concorrente.get("meta_url") or ""):
+            _registrar_paginas(concorrente["nome"], [{"pageID": a["bruto"].get("page_id"), "pageName": a["bruto"].get("page_name")} for a in lote])
+        return lote
+    return coletar_meta_apify(concorrente, cfg)
+
+
+def coletar_meta_apify(concorrente, cfg):
     """Coleta pela página do concorrente (meta_url) ou, se não houver, pelos links de anúncios (meta_anuncios)."""
     url = concorrente.get("meta_url") or ""
     urls = [url] if url and "COLOQUE" not in url else [u for u in concorrente.get("meta_anuncios") or [] if u]

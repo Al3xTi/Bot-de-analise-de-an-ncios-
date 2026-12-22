@@ -80,6 +80,20 @@ Copie `.env.example` para `.env` e preencha:
 
 O `.env` tem senhas: não envie esse arquivo para ninguém nem para o GitHub. O `.gitignore` já o exclui.
 
+### 3b. API oficial da Meta (opcional, sem custo)
+
+A Biblioteca de Anúncios passou a mostrar anúncios comerciais veiculados no Brasil e criados a partir de 22/10/2026. Se a API oficial também liberar esses anúncios para o seu token, o bot coleta a Meta sem a Apify.
+
+1. Confirme sua identidade em https://www.facebook.com/ID.
+2. Crie um app em https://developers.facebook.com/apps.
+3. No Graph API Explorer (https://developers.facebook.com/tools/explorer), gere um token de usuário para o app e troque por um de longa duração.
+4. Coloque o token em `META_ACCESS_TOKEN` no `.env`.
+5. Rode **"Testar API da Meta"** no VS Code, ou `python main.py testar-api`.
+
+O teste busca "kimono" e "jiu jitsu" no Brasil, mostra quantos anúncios vieram, quantos foram criados a partir de 22/10/2026, de quais páginas e com quais campos. Ele não grava nada. Se der certo, a coleta passa a usar a API sozinha (`fonte_meta: "auto"` no `config.yaml`); se não der, continua usando a Apify.
+
+O token expira. Quando a API responder erro 190, gere outro. O link que a API devolve para ver o anúncio leva o token, então o bot guarda no lugar o link público da Biblioteca.
+
 ### 4. Cadastrar os concorrentes
 
 O `config.yaml` já vem com os 17 concorrentes do levantamento de 21/12/2026: Voūk, Suerte, Panzer Army, KVRA, Keiko, Kingz, Koral, Atama, Venum, Hyperfly, Shoyoroll, Tatami Fightwear, Albino & Preto, Grap Fightwear, Rip Curl, Quiksilver e Billabong. Onze deles têm links de anúncios (`meta_anuncios`). Na primeira coleta, o bot descobre a página de cada um e anota o `meta_url` em `dados/paginas_descobertas.txt`; copie esse link para o `config.yaml` e, daí em diante, a coleta traz todos os anúncios da página.

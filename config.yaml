@@ -155,6 +155,9 @@ concorrentes:
     tiktok_busca: ""
 
 coleta:
+  # Fonte da Meta: "auto" usa a API oficial se houver META_ACCESS_TOKEN no .env, senão a Apify.
+  # "api" força a API oficial; "apify" força a Apify.
+  fonte_meta: "auto"
   anuncios_por_concorrente: 100     # limite por concorrente em cada coleta
   apenas_ativos: false              # false = traz ativos e pausados (melhor para medir dias no ar)
   # Atores da Apify usados na coleta. Troque se preferir outro.

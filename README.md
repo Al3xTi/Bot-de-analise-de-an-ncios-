@@ -17,7 +17,7 @@ O Radar de concorrentes alimenta a parte 1 com o que funciona no nicho.
 | Pasta | Conteúdo |
 | --- | --- |
 | `radar/`, `main.py`, `config.yaml` | O bot em Python (instruções abaixo) |
-| `web/radar-teste/` | Site de teste: cadastro manual de anúncios, score, análise e roteiro com IA. Funciona como artifact do Claude, que fornece a IA e o banco de dados |
+| `web/radar-teste/` | Site de teste no formato de biblioteca de anúncios: busca com sugestão de anunciantes, filtros, cartões, página de cada concorrente, score, análise e roteiro com IA, relatório e cadastro. Funciona como artifact do Claude, que fornece a IA e o banco de dados |
 | `web/radar-prototipo/` | Protótipo navegável com dados fictícios, abre direto no navegador |
 | `docs/relatorio-bot.md` | Relatório do projeto: fontes de dados, score, funções e próximas melhorias |
 | `docs/pesquisa-tiktok-mercadolivre-2026-12-21.md` | Concorrentes no TikTok e no Mercado Livre (21/12/2026) |

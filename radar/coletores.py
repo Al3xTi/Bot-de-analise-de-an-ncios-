@@ -153,7 +153,30 @@ def coletar_meta_apify(concorrente, cfg):
     itens = [i for i in _apify(c["apify_ator_meta"], entrada) if isinstance(i, dict)]
     if not url:
         _registrar_paginas(concorrente["nome"], itens)
-    return [normalizar_meta(i, concorrente["nome"]) for i in itens]
+    return juntar_versoes([normalizar_meta(i, concorrente["nome"]) for i in itens])
+
+
+def juntar_versoes(anuncios):
+    """Versões do mesmo criativo (mesmo collationId) viram um anúncio só.
+
+    Fica o anúncio mais antigo do grupo; variacoes = o maior entre collationCount e o tamanho do grupo;
+    ativo se qualquer versão estiver ativa.
+    """
+    grupos, soltos = {}, []
+    for a in anuncios:
+        chave = (a.get("bruto") or {}).get("collationId") or (a.get("bruto") or {}).get("collation_id")
+        (grupos.setdefault(str(chave), []) if chave else soltos).append(a)
+    saida = list(soltos)
+    for grupo in grupos.values():
+        grupo.sort(key=lambda x: x["inicio"])
+        base = dict(grupo[0])
+        base["variacoes"] = max(len(grupo), *(g.get("variacoes") or 1 for g in grupo))
+        base["ativo"] = any(g["ativo"] for g in grupo)
+        base["fim"] = None if base["ativo"] else max((g["fim"] for g in grupo if g.get("fim")), default=None)
+        base["posicionamentos"] = sorted({p for g in grupo for p in g.get("posicionamentos") or []})
+        base["imagens"] = [u for g in grupo for u in g.get("imagens") or []][:6]
+        saida.append(base)
+    return saida
 
 
 def _registrar_paginas(nome, itens, arquivo="dados/paginas_descobertas.txt"):

@@ -5,3 +5,5 @@ dados/*.db
 saida/*
 !saida/.gitkeep
 .pytest_cache/
+dados/logs/
+dados/backup/

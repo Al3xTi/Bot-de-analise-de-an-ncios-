@@ -159,7 +159,13 @@ coleta:
   # "api" força a API oficial; "apify" força a Apify.
   fonte_meta: "auto"
   anuncios_por_concorrente: 100     # limite por concorrente em cada coleta
-  apenas_ativos: false              # false = traz ativos e pausados (melhor para medir dias no ar)
+  apenas_ativos: false
+  # Só marca como pausados os anúncios que sumiram se a coleta trouxe pelo menos esta fração
+  # dos anúncios ativos da coleta anterior. Evita pausas falsas quando a coleta falha no meio.
+  cobertura_minima_pausa: 0.8
+  tentativas: 2                     # nova tentativa por concorrente quando a coleta falha
+  backup_a_cada_dias: 7             # cópia do banco em dados/backup/
+  backups_guardados: 8              # false = traz ativos e pausados (melhor para medir dias no ar)
   # Atores da Apify usados na coleta. Troque se preferir outro.
   apify_ator_meta: "apify~facebook-ads-scraper"
   apify_ator_tiktok: ""             # ex.: um ator do TikTok Creative Center. Vazio = não coleta TikTok
@@ -168,18 +174,18 @@ coleta:
 score:
   # Pesos de cada sinal (não precisam somar 100: o score é a média ponderada)
   pesos:
-    dias: 40          # dias no ar
-    variacoes: 25     # variações do mesmo criativo
+    dias: 30          # dias no ar (escala logarítmica até o teto)
+    relativo: 10      # quanto dura comparado aos outros anúncios do mesmo anunciante (3+ anúncios)
+    variacoes: 25     # versões do mesmo criativo
     posicionamentos: 15
     reativacoes: 10
-    engajamento: 10
+    engajamento: 10   # só conta quando a plataforma informa; sem dado, o peso é redistribuído
   # Valor que vale 100 pontos em cada sinal
   teto:
-    dias: 60
+    dias: 365          # 365 dias ou mais = 100 (escala logarítmica: 60 dias ≈ 70)
     variacoes: 6
     posicionamentos: 3
     reativacoes: 2
-  engajamento_padrao: 50   # usado quando a plataforma não informa engajamento (Meta, Google)
   vencedor: 70             # score a partir do qual o anúncio é "provável vencedor"
   validacao: 45
 

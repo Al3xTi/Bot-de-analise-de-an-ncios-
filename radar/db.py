@@ -77,8 +77,10 @@ class Banco:
         self.con.commit()
         return not existe
 
-    def todos(self, concorrente=None, plataforma=None):
+    def todos(self, concorrente=None, plataforma=None, apenas_ativos=False):
         sql, args = "SELECT * FROM anuncios WHERE 1=1", []
+        if apenas_ativos:
+            sql += " AND ativo=1"
         if concorrente:
             sql += " AND concorrente=?"
             args.append(concorrente)

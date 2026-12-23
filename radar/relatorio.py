@@ -22,7 +22,7 @@ h1{font-size:44px}h1 b{color:var(--tq)}h2{font-size:28px;margin:28px 0 12px}
 .ad{display:grid;grid-template-columns:90px 1fr 70px;gap:14px;align-items:start;border-bottom:1px solid var(--line);padding:12px 0}
 .ad img,.ph{width:90px;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:#1f3a8a}
 .m{font-size:13px;color:var(--mut)}.sc{font-size:32px;font-weight:800;font-style:italic;text-align:center}.sc.top{color:var(--hot)}
-.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.bars div{font-size:12px;color:var(--mut)}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}.bars div{font-size:12px;color:var(--mut)}
 .bt{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bt i{display:block;height:100%;background:var(--tq)}
 .chip{display:inline-block;font-size:13px;background:light-dark(#fff1ec,#3a1d14);color:light-dark(#9a3412,#ffb59a);padding:2px 9px;border-radius:99px;margin:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.two,.kp{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
@@ -65,12 +65,15 @@ def gerar(ranking, alertas, analise_ia, cfg, pasta="saida"):
                           for c, n in termo.most_common()))
     blocos.append("</div></div></div><h2>Ranking</h2><div class=\"card\">")
 
-    nomes = {"dias": "Dias", "variacoes": "Variações", "posicionamentos": "Posic.", "reativacoes": "Reativ.", "engajamento": "Engaj."}
+    nomes = {"dias": "Dias", "relativo": "Vs. marca", "variacoes": "Versões", "posicionamentos": "Posic.", "reativacoes": "Reativ.", "engajamento": "Engaj."}
+    from .score import grupos_por_anunciante
+    grupos = grupos_por_anunciante([a for a, _ in ranking])
     for i, (a, s) in enumerate(ranking, 1):
         img = next((u for u in a.get("imagens") or [] if u.startswith("http")), None)
         ia = a.get("ia") or {}
-        p = partes(a, cfg)
-        barras = "".join(f'<div>{nomes[k]}<div class="bt"><i style="width:{v:.0f}%"></i></div></div>' for k, v in p.items())
+        p = partes(a, cfg, grupo=grupos.get(a["concorrente"].lower()))
+        barras = "".join(f'<div>{nomes[k]}<div class="bt"><i style="width:{v:.0f}%"></i></div></div>' if v is not None
+                         else f'<div>{nomes[k]}<div class="m">sem dado</div></div>' for k, v in p.items())
         obj = "".join(f'<span class="chip">{e(o)}</span>' for o in ia.get("objecoes") or [])
         link = f' · <a href="{e(a["link"])}">ver</a>' if (a.get("link") or "").startswith("https://") else ""
         blocos.append(f"""<div class="ad">{f'<img src="{e(img)}" alt="" loading="lazy">' if img else '<div class="ph"></div>'}

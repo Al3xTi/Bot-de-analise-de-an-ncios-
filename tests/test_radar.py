@@ -29,7 +29,7 @@ def test_dias_no_ar():
 
 
 def test_score_maximo_e_minimo():
-    alto = calcular(anuncio(engajamento=100), CFG, reativacoes=2, hoje=HOJE)
+    alto = calcular(anuncio(inicio="2024-01-01", engajamento=100), CFG, reativacoes=2, hoje=HOJE, grupo=[10, 20, 1083])
     baixo = calcular(anuncio(inicio="2026-12-18", variacoes=1, posicionamentos=["Facebook"], engajamento=0), CFG, hoje=HOJE)
     assert alto == 100
     assert baixo < 20
@@ -113,3 +113,54 @@ def test_api_oficial_meta(tmp_path, monkeypatch):
     assert a["headline"] == "Gold Preto" and a["variacoes"] == 2 and a["posicionamentos"] == ["Facebook", "Instagram"]
     assert "access_token" not in a["link"] and "ad_snapshot_url" not in a["bruto"]
     assert "view_all_page_id=999" in (tmp_path / "dados" / "paginas_descobertas.txt").read_text(encoding="utf-8")
+
+
+def test_score_novo():
+    from radar.score import partes
+    # escala logarítmica: 60 dias ≈ 70 e 3 anos > 60 dias
+    p60 = partes(anuncio(inicio="2026-10-20"), CFG, hoje=HOJE)
+    p3a = partes(anuncio(inicio="2023-08-29"), CFG, hoje=HOJE)
+    assert 65 <= p60["dias"] <= 75 and p3a["dias"] == 100
+    # sem engajamento e sem grupo, esses sinais ficam fora da conta
+    assert p60["engajamento"] is None and p60["relativo"] is None
+    com = calcular(anuncio(inicio="2026-10-20", engajamento=0), CFG, hoje=HOJE)
+    sem = calcular(anuncio(inicio="2026-10-20"), CFG, hoje=HOJE)
+    assert sem > com
+    # ativo conta os dias só até a última conferência
+    assert dias_no_ar(anuncio(inicio="2026-12-01", conferido="2026-12-10"), HOJE) == 10
+
+
+def test_juntar_versoes():
+    base = {"plataforma": "Meta", "concorrente": "X", "ativo": True, "fim": None, "posicionamentos": ["Facebook"], "imagens": []}
+    a = dict(base, id="meta:1", inicio="2026-11-05", variacoes=1, bruto={"collationId": "c1"})
+    b = dict(base, id="meta:2", inicio="2026-11-01", variacoes=3, posicionamentos=["Instagram"], bruto={"collationId": "c1"})
+    c = dict(base, id="meta:3", inicio="2026-11-02", variacoes=1, bruto={})
+    r = {x["id"]: x for x in coletores.juntar_versoes([a, b, c])}
+    assert set(r) == {"meta:2", "meta:3"}
+    assert r["meta:2"]["variacoes"] == 3 and r["meta:2"]["posicionamentos"] == ["Facebook", "Instagram"]
+
+
+def test_pausa_so_com_coleta_completa(tmp_path, monkeypatch):
+    import argparse
+    from radar import cli
+    banco = Banco(str(tmp_path / "t.db"))
+    for i in range(10):
+        banco.salvar(anuncio(id=f"meta:{i}", concorrente="X"))
+    cfg = dict(CFG, concorrentes=[{"nome": "X"}])
+    poucos = [anuncio(id="meta:0", concorrente="X")]
+    monkeypatch.setattr(cli.coletores, "coletar_meta", lambda c, g: poucos)
+    monkeypatch.setattr(cli.coletores, "coletar_tiktok", lambda c, g: [])
+    novos, pausados, falhas = cli.cmd_coletar(banco, cfg, argparse.Namespace())
+    assert pausados == [] and falhas and len(banco.todos(apenas_ativos=True)) == 10
+    muitos = [anuncio(id=f"meta:{i}", concorrente="X") for i in range(9)]
+    monkeypatch.setattr(cli.coletores, "coletar_meta", lambda c, g: muitos)
+    novos, pausados, falhas = cli.cmd_coletar(banco, cfg, argparse.Namespace())
+    assert pausados == ["meta:9"]
+
+
+def test_backup(tmp_path):
+    from radar import cli
+    db = tmp_path / "radar.db"
+    Banco(str(db))
+    assert cli.fazer_backup(str(db), CFG).exists()
+    assert cli.fazer_backup(str(db), CFG) is None  # já tem backup recente

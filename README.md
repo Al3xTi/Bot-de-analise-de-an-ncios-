@@ -33,7 +33,17 @@ Bot que coleta os anúncios dos concorrentes, estima quais estão performando, a
 
 1. **Coleta.** Lê a Biblioteca de Anúncios da Meta (via Apify) e, se configurado, o TikTok. Também aceita anúncios cadastrados à mão em CSV, de qualquer plataforma.
 2. **Histórico.** Guarda cada anúncio num banco local (`dados/radar.db`) e registra o estado dele a cada dia. É assim que o bot sabe o que sobreviveu, o que foi pausado e o que foi duplicado.
-3. **Score de 0 a 100.** Calcula a nota por dias no ar, variações, posicionamentos, reativações e engajamento. Os pesos ficam no `config.yaml`.
+3. **Score de 0 a 100.** Calcula a nota por dias no ar (em escala logarítmica até 365 dias: 60 dias ≈ 70), tempo no ar comparado aos outros anúncios do mesmo anunciante, versões, posicionamentos, reativações e engajamento. Sinais sem dado, como o engajamento na Meta, ficam fora da conta e o peso é redistribuído. Os pesos ficam no `config.yaml`.
+
+**Proteções da rotina diária (`rodar`):**
+
+- Um anúncio só é marcado como pausado se a coleta daquele concorrente trouxe pelo menos 80% dos anúncios ativos da coleta anterior (`cobertura_minima_pausa`). Assim, uma coleta que falha no meio não "pausa" anúncios que continuam no ar.
+- Versões do mesmo criativo (mesmo `collationId` na Meta) viram um anúncio só, com o número de versões somado.
+- Cada concorrente ganha uma nova tentativa quando a coleta falha.
+- Tudo o que aparece no terminal fica gravado em `dados/logs/AAAA-MM-DD.log`.
+- O banco é copiado para `dados/backup/` a cada 7 dias, e só as 8 cópias mais recentes ficam guardadas.
+- Se a rotina quebrar, ou se a coleta tiver problemas, o aviso vai pelo Telegram (se configurado).
+
 4. **IA.** Os anúncios do topo vão para o Claude, que classifica o criativo nos 8 tipos da Mormaii e aponta gancho, oferta, prova, CTA e as objeções do público.
 5. **Roteiro.** Gera o JSON para o motor de vídeo usando só as cenas do catálogo e as provas reais da marca.
 6. **Relatório e alertas.** Gera um relatório em HTML, avisa quando um concorrente escala ou pausa um anúncio e, se você quiser, manda o resumo pelo Telegram.

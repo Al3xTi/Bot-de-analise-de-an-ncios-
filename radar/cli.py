@@ -2,7 +2,9 @@
 import argparse
 import json
 import re
+import shutil
 import sys
+import time
 import webbrowser
 from datetime import date, timedelta
 from pathlib import Path
@@ -35,23 +37,66 @@ def salvar_lote(banco, cfg, anuncios):
 
 
 # ---------------------------------------------------------------- comandos
+def _coletar_com_tentativas(func, conc, cfg):
+    tentativas = max(1, int(cfg["coleta"].get("tentativas", 2)))
+    for n in range(1, tentativas + 1):
+        try:
+            return func(conc, cfg), None
+        except coletores.ErroColeta as e:
+            if n == tentativas:
+                return None, str(e)
+            print(f"  {conc['nome']}: falhou ({e}); nova tentativa em 30 s")
+            time.sleep(30)
+
+
 def cmd_coletar(banco, cfg, args):
-    novos, pausados = [], []
+    novos, pausados, falhas = [], [], []
+    minimo = float(cfg["coleta"].get("cobertura_minima_pausa", 0.8))
     for conc in cfg["concorrentes"]:
         for nome, func in (("Meta", coletores.coletar_meta), ("TikTok", coletores.coletar_tiktok)):
-            try:
-                lote = func(conc, cfg)
-            except coletores.ErroColeta as e:
-                print(f"  {conc['nome']} · {nome}: {e}")
+            lote, erro = _coletar_com_tentativas(func, conc, cfg)
+            if erro:
+                print(f"  {conc['nome']} · {nome}: {erro}")
+                falhas.append(f"{conc['nome']} · {nome}: {erro}")
                 continue
             if not lote:
                 continue
+            ativos_antes = len(banco.todos(concorrente=conc["nome"], plataforma=nome, apenas_ativos=True))
             print(f"  {conc['nome']} · {nome}: {len(lote)} anúncios")
             novos += salvar_lote(banco, cfg, lote)
-            if nome == "Meta":  # só a Meta lista todos os anúncios do concorrente
+            if nome != "Meta":  # só a Meta lista todos os anúncios do concorrente
+                continue
+            vistos_ativos = sum(1 for a in lote if a["ativo"])
+            if ativos_antes and vistos_ativos < minimo * ativos_antes:
+                aviso = (f"{conc['nome']}: a coleta trouxe {vistos_ativos} ativos de {ativos_antes} da anterior; "
+                         "nenhum anúncio foi marcado como pausado")
+                print(f"  ⚠ {aviso}")
+                falhas.append(aviso)
+            else:
                 pausados += banco.marcar_pausados(nome, conc["nome"], {a["id"] for a in lote})
-    print(f"Coleta concluída: {len(novos)} novos, {len(pausados)} pausados.")
-    return novos, pausados
+    print(f"Coleta concluída: {len(novos)} novos, {len(pausados)} pausados, {len(falhas)} problemas.")
+    return novos, pausados, falhas
+
+
+def fazer_backup(banco_path, cfg):
+    """Copia o banco para dados/backup/ a cada N dias e guarda só os mais recentes."""
+    origem = Path(banco_path)
+    if not origem.exists():
+        return None
+    pasta = origem.parent / "backup"
+    pasta.mkdir(exist_ok=True)
+    copias = sorted(pasta.glob("radar-*.db"))
+    a_cada = int(cfg["coleta"].get("backup_a_cada_dias", 7))
+    if copias:
+        ultima = date.fromisoformat(copias[-1].stem.replace("radar-", ""))
+        if (date.today() - ultima).days < a_cada:
+            return None
+    destino = pasta / f"radar-{date.today().isoformat()}.db"
+    shutil.copy2(origem, destino)
+    for velha in sorted(pasta.glob("radar-*.db"))[: -int(cfg["coleta"].get("backups_guardados", 8))]:
+        velha.unlink()
+    print(f"Backup do banco: {destino.name}")
+    return destino
 
 
 def cmd_importar(banco, cfg, args):
@@ -138,17 +183,25 @@ def cmd_relatorio(banco, cfg, args, novos=(), pausados=()):
 
 
 def cmd_rodar(banco, cfg, args):
-    """Rotina diária completa: coletar, analisar o topo, gerar relatório e avisar."""
-    novos, pausados = cmd_coletar(banco, cfg, args)
-    if not args.sem_ia:
-        cmd_analisar(banco, cfg, argparse.Namespace(id=None, top=None, forcar=False))
-    saida = cmd_relatorio(banco, cfg, args, novos, pausados)
+    """Rotina diária completa: backup, coleta, análise do topo, relatório e aviso. Avisa também quando falha."""
+    try:
+        fazer_backup(args.banco, cfg)
+        novos, pausados, falhas = cmd_coletar(banco, cfg, args)
+        if not args.sem_ia:
+            cmd_analisar(banco, cfg, argparse.Namespace(id=None, top=None, forcar=False))
+        saida = cmd_relatorio(banco, cfg, args, novos, pausados)
+    except Exception as e:
+        print(f"ERRO na rotina diária: {e!r}")
+        al.enviar_telegram(f"Radar de concorrentes: a rotina diária falhou.\n{e!r}\nVeja o log em dados/logs/.")
+        raise
+    texto = "Radar de concorrentes\n"
     if saida:
         _, alertas, resumo = saida
-        texto = "Radar de concorrentes\n" + (f"{resumo['resumo']}\n\n" if resumo else "") + \
-                "\n".join(f"• {t}" for _, t in alertas[:15])
-        if al.enviar_telegram(texto):
-            print("Resumo enviado pelo Telegram.")
+        texto += (f"{resumo['resumo']}\n\n" if resumo else "") + "\n".join(f"• {t}" for _, t in alertas[:15])
+    if falhas:
+        texto += "\n\nProblemas na coleta:\n" + "\n".join(f"⚠ {f}" for f in falhas[:10])
+    if al.enviar_telegram(texto):
+        print("Resumo enviado pelo Telegram.")
 
 
 def cmd_testar_api(banco, cfg, args):
@@ -163,6 +216,29 @@ def cmd_exemplo(banco, cfg, args):
 
 
 # ---------------------------------------------------------------- entrada
+class _Tee:
+    """Escreve no terminal e no arquivo de log ao mesmo tempo."""
+    def __init__(self, *saidas):
+        self.saidas = saidas
+
+    def write(self, texto):
+        for s in self.saidas:
+            s.write(texto)
+            s.flush()
+
+    def flush(self):
+        for s in self.saidas:
+            s.flush()
+
+
+def _registrar_log(comando):
+    pasta = RAIZ / "dados" / "logs"
+    pasta.mkdir(parents=True, exist_ok=True)
+    arq = open(pasta / f"{date.today().isoformat()}.log", "a", encoding="utf-8")
+    arq.write(f"\n===== {comando} · {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
+    sys.stdout = _Tee(sys.__stdout__, arq)
+
+
 def main(argv=None):
     load_dotenv(RAIZ / ".env")
     p = argparse.ArgumentParser(prog="radar", description="Radar de concorrentes: coleta, score, IA e relatório.")
@@ -195,6 +271,8 @@ def main(argv=None):
     cfg = carregar_config(args.config)
     if args.comando == "exemplo":
         args.banco = str(RAIZ / "dados" / "exemplo.db")
+    if args.comando in ("coletar", "rodar"):
+        _registrar_log(args.comando)
     banco = Banco(args.banco)
     {"coletar": cmd_coletar, "importar": cmd_importar, "ranking": cmd_ranking, "analisar": cmd_analisar,
      "roteiro": cmd_roteiro, "relatorio": cmd_relatorio, "rodar": cmd_rodar, "exemplo": cmd_exemplo, "testar-api": cmd_testar_api}[args.comando](banco, cfg, args)

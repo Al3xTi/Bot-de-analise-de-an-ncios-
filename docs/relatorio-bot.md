@@ -42,16 +42,19 @@ Serviços como Apify e SerpApi vendem esses dados já estruturados. Para uso com
 O score é uma média ponderada de cinco sinais, cada um convertido para uma escala de 0 a 100. O tempo no ar pesa mais porque é o sinal mais confiável na Meta.
 
 ```
-score = 0,40·D + 0,25·V + 0,15·P + 0,10·R + 0,10·E
+score = 0,30·D + 0,10·A + 0,25·V + 0,15·P + 0,10·R + 0,10·E
 ```
+
+Sinais sem dado ficam fora da conta, e o peso deles é redistribuído entre os outros.
 
 | Sinal | Peso | Como vira 0 a 100 | Por que indica performance |
 | --- | --- | --- | --- |
-| D: dias no ar | 40% | 60 dias ou mais = 100 | Ninguém mantém no ar um anúncio que dá prejuízo |
+| D: dias no ar | 30% | Escala logarítmica até 365 dias (7 dias ≈ 35, 60 ≈ 70, 180 ≈ 88) | Ninguém mantém no ar um anúncio que dá prejuízo |
+| A: tempo comparado à marca | 10% | Percentil entre os anúncios do mesmo anunciante (3 ou mais) | Uma marca que troca tudo toda semana e outra que deixa tudo meses no ar são medidas pela própria régua |
 | V: variações do mesmo criativo | 25% | 6 variações ou mais = 100 | Duplicar é sinal de que o criativo está sendo escalado |
 | P: posicionamentos | 15% | 3 ou mais = 100 | Rodar em tudo indica que o anúncio passou da fase de teste |
 | R: reativações | 10% | 2 reativações ou mais = 100 | Um criativo que volta ao ar já foi validado |
-| E: engajamento ou CTR | 10% | Faixa de CTR do TikTok ou engajamento visível | Mostra a resposta do público |
+| E: engajamento ou CTR | 10% | Faixa de CTR do TikTok ou engajamento visível; fora da conta quando não há dado | Mostra a resposta do público |
 
 Leitura: 70 ou mais indica um provável vencedor, de 45 a 69 um anúncio em validação, e abaixo de 45 um provável teste. Os pesos ficam no `config.yaml`.
 
@@ -68,8 +71,8 @@ Leitura: 70 ou mais indica um provável vencedor, de 45 a 69 um anúncio em vali
 
 ## Próximas melhorias
 
-1. **Corrigir antes de usar com dados reais:** só marcar pausas quando a coleta trouxer pelo menos 80% dos anúncios do dia anterior; agrupar variações pelo `collationId`; tirar o engajamento da conta quando a plataforma não informa; log, novas tentativas, aviso de falha e backup do banco.
-2. **Score mais justo:** comparar cada anúncio com a média do próprio concorrente; reconhecer o mesmo criativo em várias plataformas; calibrar com os anúncios da Mormaii.
+1. **Feito em 23/12/2026:** pausas só com coleta completa, versões agrupadas pelo `collationId`, engajamento fora da conta quando não há dado, log, novas tentativas, aviso de falha, backup do banco, tempo no ar em escala logarítmica e comparação dentro do anunciante.
+2. **Score mais justo:** reconhecer o mesmo criativo em várias plataformas; calibrar com os anúncios da Mormaii.
 3. **Análise melhor:** extrair quadros e transcrever a fala dos vídeos; coletar comentários e preços; reduzir o custo da IA com reanálise seletiva e processamento em lote.
 4. **Fechar o ciclo:** chamar o `render3.py` com o roteiro gerado; ligar o painel web ao banco; registrar o resultado dos criativos produzidos.
 

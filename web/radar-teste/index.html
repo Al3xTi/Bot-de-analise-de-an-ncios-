@@ -64,7 +64,7 @@ pre,.scroll{overflow-x:auto}
    <p>Pesquise os anúncios dos concorrentes que o radar acompanha:</p>
    <ul id="hero-list"><li>Carregando…</li></ul>
    <p>Para encontrar um anúncio, pesquise por palavra-chave ou por anunciante.</p>
-   <div class="info"><span aria-hidden="true">ⓘ</span><span>O score de 0 a 100 estima a performance por sinais públicos: dias no ar, variações, posicionamentos, reativações e engajamento. Acima de 70 é um provável vencedor.</span></div>
+   <div class="info"><span aria-hidden="true">ⓘ</span><span>O score de 0 a 100 estima a performance por sinais públicos: dias no ar (até a última conferência), tempo comparado aos outros anúncios da marca, versões, posicionamentos, reativações e engajamento. Sinais sem dado ficam fora da conta. Acima de 70 é um provável vencedor.</span></div>
    <div id="status" style="margin-top:10px">Conectando ao banco de dados…</div>
   </div>
   <svg viewBox="0 0 560 300" role="img" aria-label="Cartões de anúncio empilhados ao lado de um gráfico de score">
@@ -130,6 +130,7 @@ pre,.scroll{overflow-x:auto}
 .st i{width:10px;height:10px;border-radius:50%;background:var(--ok)}
 .ver{border-color:#111}
 .st.off i{background:var(--mut)}
+.warn{font-size:13px;font-weight:600;color:light-dark(#8a5a00,#ffd36b);background:light-dark(#fff6d6,#2b2408);border-radius:6px;padding:3px 8px;margin-top:4px;justify-self:start}
 .plats{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .plats span{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .ver{margin:8px 16px 12px;font-weight:600}
@@ -164,6 +165,7 @@ pre,.scroll{overflow-x:auto}
 .frames{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.frames img{height:120px;border-radius:6px}
 pre{background:#111;color:#d7f7f7;border-radius:8px;padding:12px;font-size:13px;line-height:1.45;max-height:320px;margin:8px 0 6px}
 .err{color:var(--err);font-size:14px}
+.conf{border:1px solid var(--line);border-left:4px solid var(--tq);border-radius:8px;padding:10px 12px;margin:10px 0}
 </style>
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" id="dlg"></div></div>
 
@@ -232,7 +234,7 @@ pre{background:#111;color:#d7f7f7;border-radius:8px;padding:12px;font-size:13px;
   <label>Versões do criativo<input id="c-var" type="number" min="1" max="50" value="1"></label>
   <label>Reativações<input id="c-re" type="number" min="0" max="20" value="0"></label>
   <label class="w2">Posicionamentos<div class="checks"><label><input type="checkbox" id="c-feed" checked> Feed</label><label><input type="checkbox" id="c-reels"> Reels</label><label><input type="checkbox" id="c-stories"> Stories</label></div></label>
-  <label class="w2">Engajamento ou CTR (0 a 100): <span id="c-engv">50</span><input id="c-eng" type="range" min="0" max="100" value="50" style="padding:0;border:0;min-height:0"><span class="small">TikTok "top 10% CTR" ≈ 90. Sem dado, deixe em 50.</span></label>
+  <label class="w2">Engajamento ou CTR (0 a 100): <span id="c-engv">sem dado</span><input id="c-eng" type="range" min="0" max="100" value="50" style="padding:0;border:0;min-height:0" disabled><span class="checks" style="min-height:0"><label><input type="checkbox" id="c-semeng" checked> Sem dado (fica fora do score)</label></span><span class="small">TikTok "top 10% CTR" ≈ 90.</span></label>
   <label class="w2">Oferta e preço<input id="c-of"></label>
   <label class="w4">Texto do anúncio<textarea id="c-txt"></textarea></label>
   <label class="w4">Comentários do público (um por linha)<textarea id="c-com"></textarea></label>
@@ -248,8 +250,8 @@ const TIPOS=['Lifestyle "Mar e tatame"','Oferta sazonal','Raio X do produto','Es
 const CENAS=['surf','treino','atleta','modelo','close','fábrica','produto 3D','infantil','UGC','cards finais'];
 const PROVAS='trançado 420 g/m², 100% algodão, gola em EVA, calça ripstop, bordado nos ombros, reforços, feito no Brasil';
 const PLATS=['Meta','TikTok','Google','Mercado Livre'];
-const W0={dias:40,vars:25,pos:15,re:10,eng:10};
-const WL={dias:'Dias no ar',vars:'Versões',pos:'Posicionamentos',re:'Reativações',eng:'Engajamento / CTR'};
+const W0={dias:30,rel:10,vars:25,pos:15,re:10,eng:10};
+const WL={dias:'Dias no ar',rel:'Vs. a própria marca',vars:'Versões',pos:'Posicionamentos',re:'Reativações',eng:'Engajamento / CTR'};
 const PAL=['#111111','#3a3a3a','#7c2d12','#1f3a8a','#0f766e','#4c1d95','#9d174d','#365314','#78350f'];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const $=i=>document.getElementById(i);
@@ -267,9 +269,14 @@ const fmtN=n=>n==null?'—':n>=1000?(n/1000).toLocaleString('pt-BR',{maximumFrac
 let ADS=[],CONC=[],db=null,assets=null,sample=null,pending=[],memBlobs={},urls={};
 let S={w:{...W0},plat:'',st:'',q:'',adv:'',tipo:'',ord:'score',open:null,edit:null,busy:'',view:'biblioteca'};
 
-const dias=a=>Math.max(1,dnum(a.fim||hoje())-dnum(a.ini)+1);
-const parts=a=>({dias:Math.min(dias(a)/60,1)*100,vars:Math.min((a.vars||1)/6,1)*100,pos:(a.pos||[]).length/3*100,re:Math.min((a.re||0)/2,1)*100,eng:+a.eng||0});
-const score=a=>{const p=parts(a),t=Object.values(S.w).reduce((x,y)=>x+y,0)||1;return Math.round(Object.keys(p).reduce((s,k)=>s+p[k]*S.w[k],0)/t)};
+const ate=a=>a.fim||(a.conferido&&a.conferido<hoje()?a.conferido:hoje());
+const dias=a=>Math.max(1,dnum(ate(a))-dnum(a.ini)+1);
+const semConf=a=>!a.fim&&a.conferido?Math.round(dnum(hoje())-dnum(a.conferido)):0;
+const grupoDias=a=>ADS.filter(x=>norm(x.conc)===norm(a.conc)).map(dias);
+const pct=(v,g)=>{if(g.length<3)return null;const ab=g.filter(x=>x<v).length+0.5*(g.filter(x=>x===v).length-1);return Math.max(0,Math.min(100,ab/(g.length-1)*100))};
+const temEng=a=>a.eng!==null&&a.eng!==undefined&&a.eng!=='';
+const parts=a=>({dias:Math.min(Math.log1p(dias(a))/Math.log1p(365),1)*100,rel:pct(dias(a),grupoDias(a)),vars:Math.min((a.vars||1)/6,1)*100,pos:Math.min((a.pos||[]).length/3,1)*100,re:Math.min((a.re||0)/2,1)*100,eng:temEng(a)?Math.max(0,Math.min(100,+a.eng)):null});
+const score=a=>{const p=parts(a),ks=Object.keys(p).filter(k=>p[k]!==null&&S.w[k]),t=ks.reduce((x,k)=>x+S.w[k],0)||1;return Math.round(ks.reduce((s,k)=>s+p[k]*S.w[k],0)/t)};
 const ranked=()=>ADS.map(a=>({a,s:score(a)})).sort((x,y)=>y.s-x.s);
 const imgUrl=id=>urls[id]||(urls[id]=memBlobs[id]?URL.createObjectURL(memBlobs[id]):'/_blob/'+encodeURIComponent(id));
 const concOf=n=>CONC.find(c=>norm(c.nome)===norm(n));
@@ -295,7 +302,7 @@ function card({a,s}){const f=(a.frames||[])[0],c=concOf(a.conc),on=!a.fim;
  return `<article class="ad"><div class="meta"><span class="st ${on?'':'off'}"><i></i>${on?'Ativo':'Inativo'}</span>
  <span>Identificação: ${esc(String(a.id).replace(/^(ref|ml)-/,'').slice(0,18))}</span>
  <span>Veiculação iniciada em ${esc(dataBR(a.ini))}${a.fim?` · até ${esc(dataBR(a.fim))}`:''}</span>
- <span>${dias(a)} dias no ar</span>
+ <span>${dias(a)} dias no ar${a.fim?'':a.conferido?` · conferido em ${esc(dataBR(a.conferido))}`:''}</span>${semConf(a)>=7?`<span class="warn">Conferir se ainda está no ar (${semConf(a)} dias sem conferência)</span>`:''}
  <div class="plats"><span>${esc(a.plat)}</span>${(a.pos||[]).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
  ${(a.vars||1)>1?`<span><b>${a.vars} anúncios</b> usam esse criativo</span>`:''}</div>
  <button class="ver" data-open="${esc(a.id)}">Ver detalhes do anúncio</button>
@@ -337,7 +344,8 @@ function det(){const a=ADS.find(x=>x.id===S.open);if(!a){closeAd();return}const 
   ${a.link&&/^https:\/\//.test(a.link)?`<p><a href="${esc(a.link)}">Abrir o anúncio original</a></p>`:''}
  </div><div>
   <div style="display:flex;align-items:flex-end;gap:12px"><span class="big">${s}</span><span class="small">score de 0 a 100<br>${s>=70?'provável vencedor':s>=45?'em validação':'provável teste'}</span></div>
-  <div class="bars">${Object.keys(WL).map(k=>`<div class="br"><span>${WL[k]}</span><div class="bt"><i style="width:${p[k]}%"></i></div><span>${Math.round(p[k])}</span></div>`).join('')}</div>
+  <div class="bars">${Object.keys(WL).map(k=>p[k]===null?`<div class="br"><span>${WL[k]}</span><span class="small">${k==='rel'?'menos de 3 anúncios da marca':'sem dado: fora da conta'}</span><span></span></div>`:`<div class="br"><span>${WL[k]}</span><div class="bt"><i style="width:${p[k]}%"></i></div><span>${Math.round(p[k])}</span></div>`).join('')}</div>
+  ${a.fim?'':`<div class="conf"><div><b>${a.conferido?`Visto no ar em ${esc(dataBR(a.conferido))}`:'Ainda não conferido'}</b>${semConf(a)?`<span class="small"> · há ${semConf(a)} dias</span>`:''}<div class="small">Os dias no ar contam só até a última conferência.${a.link&&/^https:\/\//.test(a.link)?` <a href="${esc(a.link)}">Abrir o anúncio para conferir</a>`:''}</div></div><div class="acts" style="margin:6px 0 0"><button data-act="noar">Ainda está no ar</button><button data-act="saiu">Saiu do ar</button></div></div>`}
   <div class="small">${dias(a)} dias no ar · ${(a.vars||1)===1?'1 versão':(a.vars+' versões')} · ${(a.pos||[]).join(', ')||'posicionamentos não informados'} · ${(a.re||0)===1?'1 reativação':((a.re||0)+' reativações')}</div>
   ${coms.length?`<h3>Comentários cadastrados</h3><div class="obj">${coms.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
   <div class="acts"><button class="pri" data-act="ia" ${S.busy?'disabled':''}>${ia?'Analisar de novo':'Analisar com IA'}</button><button class="pri" data-act="rot" ${S.busy?'disabled':''}>Gerar roteiro Mormaii</button><button data-act="edit">Editar</button><button data-act="del">Excluir</button></div>
@@ -361,7 +369,7 @@ function all(){hero();grid();if(S.open)det();if(S.view==='relatorio'){patterns()
 
 /* ---------- cadastro ---------- */
 function openForm(a){S.edit=a?a.id:null;pending=[];closeAd();location.hash='cadastro';$('c-title').textContent=a?'Editar anúncio':'Cadastrar anúncio';$('c-err').textContent='';
- const v=(id,x)=>{$(id).value=x??''};v('c-conc',a?a.conc:S.adv);v('c-plat',a?a.plat:'Meta');v('c-form',a?a.form:'Vídeo 9:16');v('c-link',a&&a.link);v('c-head',a&&a.head);v('c-ini',a&&a.ini);v('c-fim',a&&a.fim);v('c-var',a?a.vars:1);v('c-re',a?a.re:0);v('c-eng',a?a.eng:50);$('c-engv').textContent=$('c-eng').value;v('c-of',a&&a.of);v('c-txt',a&&a.txt);v('c-com',a&&a.com);
+ const v=(id,x)=>{$(id).value=x??''};v('c-conc',a?a.conc:S.adv);v('c-plat',a?a.plat:'Meta');v('c-form',a?a.form:'Vídeo 9:16');v('c-link',a&&a.link);v('c-head',a&&a.head);v('c-ini',a&&a.ini);v('c-fim',a&&a.fim);v('c-var',a?a.vars:1);v('c-re',a?a.re:0);const ne=!(a&&temEng(a));$('c-semeng').checked=ne;$('c-eng').disabled=ne;v('c-eng',ne?50:a.eng);$('c-engv').textContent=ne?'sem dado':$('c-eng').value;v('c-of',a&&a.of);v('c-txt',a&&a.txt);v('c-com',a&&a.com);
  const ps=a?(a.pos||[]):['Feed'];$('c-feed').checked=ps.includes('Feed');$('c-reels').checked=ps.includes('Reels');$('c-stories').checked=ps.includes('Stories');$('c-img').value='';$('c-prev').innerHTML=a&&(a.frames||[]).length?'<span class="small">Imagens atuais mantidas. Envie um arquivo novo para trocar.</span>':'';}
 async function toJpeg(src,w,h,max=1080){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
 async function framesFromVideo(file){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
@@ -374,7 +382,7 @@ async function saveForm(){const g=id=>$(id).value.trim(),err=$('c-err');err.text
  if(!g('c-conc'))return err.textContent='Informe o anunciante.';if(!g('c-head'))return err.textContent='Informe a headline ou a primeira frase.';if(!g('c-ini'))return err.textContent='Informe a data de início.';
  if(g('c-fim')&&g('c-fim')<g('c-ini'))return err.textContent='A data de fim é anterior ao início.';if(g('c-ini')>hoje())return err.textContent='A data de início está no futuro.';
  const old=S.edit?ADS.find(a=>a.id===S.edit):null;
- const a={...(old||{}),id:old?old.id:uid(),conc:g('c-conc'),plat:g('c-plat'),form:g('c-form'),link:g('c-link'),head:g('c-head'),ini:g('c-ini'),fim:g('c-fim')||null,vars:Math.max(1,+g('c-var')||1),re:Math.max(0,+g('c-re')||0),eng:+g('c-eng'),of:g('c-of'),txt:g('c-txt'),com:$('c-com').value.trim(),pos:['Feed','Reels','Stories'].filter((p,i)=>$(['c-feed','c-reels','c-stories'].at(i)).checked),criado:old?old.criado:Date.now()};
+ const a={...(old||{}),id:old?old.id:uid(),conc:g('c-conc'),plat:g('c-plat'),form:g('c-form'),link:g('c-link'),head:g('c-head'),ini:g('c-ini'),fim:g('c-fim')||null,vars:Math.max(1,+g('c-var')||1),re:Math.max(0,+g('c-re')||0),eng:$('c-semeng').checked?null:+g('c-eng'),conferido:g('c-fim')?(old&&old.conferido)||null:hoje(),of:g('c-of'),txt:g('c-txt'),com:$('c-com').value.trim(),pos:['Feed','Reels','Stories'].filter((p,i)=>$(['c-feed','c-reels','c-stories'].at(i)).checked),criado:old?old.criado:Date.now()};
  $('c-save').disabled=true;
  try{if(pending.length){a.frames=[];for(const b of pending)a.frames.push(await putImage(b));a.ia=null;a.roteiro=null}await putAd(a);pending=[];$('c-img').value='';location.hash='biblioteca';openAd(a.id)}catch(e){err.textContent='Não foi possível salvar: '+(e.message||e)}
  $('c-save').disabled=false;}
@@ -384,7 +392,7 @@ async function delAd(a){if(db)await db.doc('anuncios/'+a.id).delete();else{ADS=A
 
 /* ---------- IA ---------- */
 async function getBlobs(a){const out=[];for(const id of (a.frames||[]).slice(0,4)){if(memBlobs[id]){out.push(memBlobs[id]);continue}try{const r=await fetch('/_blob/'+encodeURIComponent(id));if(r.ok){const b=await r.blob();memBlobs[id]=b;out.push(b)}}catch(e){}}return out}
-function adText(a){return `Concorrente: ${a.conc}\nPlataforma: ${a.plat}\nFormato: ${a.form}\nHeadline: ${a.head}\nTexto: ${a.txt||'(não informado)'}\nOferta/preço: ${a.of||'(não informado)'}\nDias no ar: ${dias(a)}${a.fim?' (já pausado)':' (ainda ativo)'}\nVersões: ${a.vars}\nPosicionamentos: ${(a.pos||[]).join(', ')||'(não informado)'}\nReativações: ${a.re}\nEngajamento/CTR (0-100): ${a.eng}\nScore estimado: ${score(a)}/100\nComentários do público:\n${a.com||'(nenhum)'}`}
+function adText(a){return `Concorrente: ${a.conc}\nPlataforma: ${a.plat}\nFormato: ${a.form}\nHeadline: ${a.head}\nTexto: ${a.txt||'(não informado)'}\nOferta/preço: ${a.of||'(não informado)'}\nDias no ar: ${dias(a)}${a.fim?' (já pausado)':' (ainda ativo)'}\nVersões: ${a.vars}\nPosicionamentos: ${(a.pos||[]).join(', ')||'(não informado)'}\nReativações: ${a.re}\nEngajamento/CTR (0-100): ${temEng(a)?a.eng:'não informado'}\nScore estimado: ${score(a)}/100\nComentários do público:\n${a.com||'(nenhum)'}`}
 function iaErr(e){return e&&e.code==='rate_limited'?'Limite de uso da IA atingido. Tente de novo em alguns minutos.':e&&e.code==='not_granted'?'A IA não foi liberada para esta página.':'A IA não respondeu: '+((e&&e.message)||e)}
 async function analisar(a){if(!sample){$('d-err').textContent='A IA não está disponível nesta visualização.';return}S.busy='Analisando o criativo com IA…';det();
  try{const imgs=await getBlobs(a);const lim=await sample.limits().catch(()=>({}));
@@ -430,6 +438,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');
  else if(d.act==='ia')analisar(a);
  else if(d.act==='rot')roteiro(a);
  else if(d.act==='edit')openForm(a);
+ else if(d.act==='noar'){await putAd({...a,conferido:hoje()})}
+ else if(d.act==='saiu'){if(d.sure){await putAd({...a,fim:hoje(),conferido:hoje()})}else{d.sure='1';b.textContent='Confirmar: saiu do ar hoje'}}
  else if(d.act==='del'){if(d.sure){await delAd(a);closeAd()}else{d.sure='1';b.textContent='Confirmar exclusão'}}
  else if(d.act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(a.roteiro,null,2));$('cmsg').textContent='Copiado.'}catch(x){$('cmsg').textContent='Selecione o texto e copie.'}}
 });
@@ -440,7 +450,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){suggest();if(!t.value){S.q='';grid()}}
  else if(t.dataset.w){S.w[t.dataset.w]=+t.value;$('wv-'+t.dataset.w).textContent=t.value;grid();patterns()}
- else if(t.id==='c-eng')$('c-engv').textContent=t.value});
+ else if(t.id==='c-eng')$('c-engv').textContent=t.value;
+ else if(t.id==='c-semeng'){$('c-eng').disabled=t.checked;$('c-engv').textContent=t.checked?'sem dado':$('c-eng').value}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='f-plat'){S.plat=t.selectedIndex?t.value:'';grid()}else if(t.id==='f-st'){S.st=t.value;grid()}else if(t.id==='f-tipo'){S.tipo=t.value;grid()}else if(t.id==='f-ord'){S.ord=t.value;grid()}else if(t.id==='c-img')onFile()});
 $('q').addEventListener('focus',suggest);

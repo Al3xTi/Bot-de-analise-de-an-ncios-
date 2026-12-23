@@ -1,0 +1,87 @@
+# Rotina diária do Radar de concorrentes, na nuvem do GitHub (não precisa do seu computador ligado).
+#
+# Antes de ativar, cadastre as chaves em: Settings › Secrets and variables › Actions › New repository secret
+#   META_ACCESS_TOKEN   (ou APIFY_TOKEN)  coleta da Meta
+#   ANTHROPIC_API_KEY                     análise, roteiros e resumo com IA (opcional: sem ela roda sem IA)
+#   TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID resumo e avisos no celular (opcional)
+#   APIFY_TOKEN                            coleta do TikTok, se configurar um ator (opcional)
+#
+# O banco (dados/radar.db) fica no cache do Actions, que não aparece para quem visita o repositório.
+# Os relatórios e o arquivo para importar no site só ficam salvos para download se o repositório for privado.
+
+name: Radar diário
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia às 06:17 de Brasília (09:17 UTC)
+  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+    inputs:
+      sem_ia:
+        description: "Rodar sem a IA"
+        type: boolean
+        default: false
+
+concurrency:
+  group: radar-diario
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Recuperar o banco da rodada anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: dados/radar.db
+          key: radar-db-${{ github.run_id }}
+          restore-keys: radar-db-
+
+      - name: "Primeira rodada: importar as referências"
+        if: hashFiles('dados/radar.db') == ''
+        run: |
+          python main.py importar dados/referencias_2026-12-21.csv
+          python main.py importar dados/mercadolivre_2026-12-21.csv
+
+      - name: Rodar o radar
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          SEM_IA=""
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ "${{ inputs.sem_ia }}" = "true" ]; then SEM_IA="--sem-ia"; fi
+          python main.py rodar --nao-abrir $SEM_IA
+          python main.py exportar
+
+      - name: Guardar o banco para a próxima rodada
+        if: always() && hashFiles('dados/radar.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: dados/radar.db
+          key: radar-db-${{ github.run_id }}
+
+      - name: Relatórios para download (só em repositório privado)
+        if: always() && github.event.repository.private
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-${{ github.run_number }}
+          path: |
+            saida/
+            dados/logs/
+          retention-days: 30

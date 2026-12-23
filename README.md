@@ -139,8 +139,10 @@ O `config.yaml` também guarda os pesos do score, os tipos de criativo, as cenas
 | `python main.py importar arquivo.csv` | Importa anúncios cadastrados à mão (Google, Mercado Livre, prints) |
 | `python main.py ranking` | Mostra o ranking no terminal, com o ID de cada anúncio |
 | `python main.py analisar` | Analisa com IA o top 20 (`--top 5`, `--id meta:123`, `--forcar`) |
-| `python main.py roteiro --top 3` | Gera roteiros a partir dos 3 primeiros (ou `--id meta:123`) |
+| `python main.py roteiro --top 3` | Gera roteiros a partir dos 3 primeiros (ou `--id meta:123`); com `--video`, também renderiza o MP4 |
 | `python main.py relatorio` | Gera o relatório HTML (`--sem-ia` para pular o resumo da IA) |
+| `python main.py exportar` | Gera `saida/radar-export.json` para o botão "Importar do bot" do site |
+| `python main.py testar-api` | Testa a API oficial da Biblioteca de Anúncios com o seu token |
 
 Todos esses comandos também estão na aba **Executar e depurar** do VS Code.
 
@@ -175,6 +177,26 @@ Use o mesmo formato de `dados/exemplo_anuncios.csv`, que abre no Excel. As colun
 ```
 
 O score fica mais confiável com o tempo. Depois de 2 a 4 semanas de coleta diária, o histórico mostra reativações, escaladas e pausas de verdade.
+
+### 7b. Rodar na nuvem, sem o seu computador (GitHub Actions)
+
+O arquivo `.github/workflows/radar-diario.yml` roda a rotina todo dia às 06:17 de Brasília, nos servidores do GitHub.
+
+1. **Chaves:** no repositório, abra **Settings › Secrets and variables › Actions › New repository secret** e cadastre:
+   - `META_ACCESS_TOKEN` ou `APIFY_TOKEN`: coleta da Meta (obrigatório);
+   - `ANTHROPIC_API_KEY`: análise e roteiros com IA (sem ela, a rotina roda sem IA);
+   - `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`: resumo e avisos no celular (opcional).
+2. **Teste:** na aba **Actions**, abra "Radar diário" e clique em **Run workflow**. Em poucos minutos chega o resumo no Telegram.
+3. **Rotina:** a partir daí, ela roda sozinha todo dia.
+
+**Onde ficam os dados:**
+- **Banco:** `dados/radar.db` fica no cache do GitHub Actions, que não aparece para quem visita o repositório. O cache some se ficar 7 dias sem uso, mas como a rotina é diária ele se renova. Na primeira rodada, o banco começa com os 27 anúncios de referência e os 12 do Mercado Livre.
+- **Relatórios:** o relatório HTML, o `radar-export.json` para o site e o log aparecem para download em cada rodada da aba Actions. Isso só vale se o repositório for **privado**. Em repositório público, eles não são salvos, porque qualquer pessoa poderia baixar as análises e as sugestões de criativo.
+- **Recomendação:** torne o repositório privado em **Settings › General › Change visibility**.
+
+**Levar os dados para o site:** baixe o `radar-export.json` da rodada, abra o site de teste na aba **Relatório** e use **Importar do bot**. Anúncios novos são criados, os existentes são atualizados, e os prints e análises feitos no site são mantidos.
+
+**Motor de vídeo:** o `render3.py` e o catálogo de cenas ficam no seu computador, então a renderização roda só lá. Preencha `motor_video` no `config.yaml` e use `python main.py roteiro --top 3 --video`.
 
 ### Estrutura
 

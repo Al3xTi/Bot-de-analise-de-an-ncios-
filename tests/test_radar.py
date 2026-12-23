@@ -164,3 +164,42 @@ def test_backup(tmp_path):
     Banco(str(db))
     assert cli.fazer_backup(str(db), CFG).exists()
     assert cli.fazer_backup(str(db), CFG) is None  # já tem backup recente
+
+
+def test_exportar_para_o_site(tmp_path, monkeypatch):
+    import argparse, json as js
+    from radar import cli
+    monkeypatch.setattr(cli, "RAIZ", tmp_path)
+    banco = Banco(str(tmp_path / "t.db"))
+    for a in coletores.importar_csv(RAIZ / "dados" / "referencias_2026-12-21.csv")[:2]:
+        banco.salvar(a)
+    for a in coletores.importar_csv(RAIZ / "dados" / "mercadolivre_2026-12-21.csv")[:1]:
+        banco.salvar(a)
+    arq = cli.cmd_exportar(banco, CFG, argparse.Namespace())
+    dados = js.loads(arq.read_text(encoding="utf-8"))
+    ids = {x["id"] for x in dados["anuncios"]}
+    assert "ref-815556990159016" in ids and "ml-koral-mkm3" in ids
+    x = dados["anuncios"][0]
+    assert {"conc", "plat", "head", "ini", "vars", "pos", "eng", "conferido"} <= set(x)
+
+
+def test_renderizar(tmp_path):
+    from radar import cli
+    rot = tmp_path / "r.json"
+    rot.write_text("{}", encoding="utf-8")
+    cfg = dict(CFG, motor_video={"comando": 'python -c "import sys; open(sys.argv[1],\'w\').write(\'x\')" "{video}"'})
+    assert cli.renderizar(rot, cfg).exists()
+    assert cli.renderizar(rot, dict(CFG, motor_video={"comando": ""})) is None
+
+
+def test_sem_chave_nao_fica_tentando(tmp_path, monkeypatch):
+    import argparse, time as t
+    from radar import cli
+    monkeypatch.delenv("APIFY_TOKEN", raising=False)
+    monkeypatch.delenv("META_ACCESS_TOKEN", raising=False)
+    monkeypatch.setattr(cli.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("não devia esperar")))
+    banco = Banco(str(tmp_path / "t.db"))
+    cfg = dict(CFG, concorrentes=[{"nome": "A", "meta_anuncios": ["https://www.facebook.com/ads/library/?id=1"]},
+                                  {"nome": "B", "meta_anuncios": ["https://www.facebook.com/ads/library/?id=2"]}])
+    novos, pausados, falhas = cli.cmd_coletar(banco, cfg, argparse.Namespace())
+    assert len(falhas) == 1 and "APIFY_TOKEN" in falhas[0]

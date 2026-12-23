@@ -23,6 +23,10 @@ class ErroColeta(Exception):
     pass
 
 
+class ErroConfig(ErroColeta):
+    """Problema de configuração (chave faltando): não adianta tentar de novo."""
+
+
 # ---------------------------------------------------------------- utilidades
 def _g(obj, *caminhos, padrao=None):
     """Lê o primeiro caminho que existir: _g(x, 'snapshot.title', 'title')."""
@@ -65,7 +69,7 @@ def _data(valor):
 def _apify(ator, entrada, timeout=600):
     token = os.getenv("APIFY_TOKEN")
     if not token:
-        raise ErroColeta("Falta APIFY_TOKEN no arquivo .env (crie a conta em https://apify.com).")
+        raise ErroConfig("Falta APIFY_TOKEN no .env ou nos Secrets do GitHub (crie a conta em https://apify.com).")
     r = requests.post(APIFY_URL.format(ator=ator), params={"token": token}, json=entrada, timeout=timeout)
     if r.status_code >= 400:
         raise ErroColeta(f"Apify respondeu {r.status_code}: {r.text[:300]}")

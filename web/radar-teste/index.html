@@ -189,6 +189,7 @@ pre{background:#111;color:#d7f7f7;border-radius:8px;padding:12px;font-size:13px;
  </div>
  <div class="foot2">
   <details><summary>Pesos do score</summary><div id="wts" style="display:grid;gap:6px;margin-top:8px"></div></details>
+  <details open><summary>Importar do bot</summary><p class="small">Escolha o arquivo <b>radar-export.json</b> que o bot gera (comando <code>exportar</code>, ou o download da rotina diária no GitHub). Anúncios novos são criados e os existentes são atualizados; prints e análises feitos aqui no site são mantidos.</p><input type="file" id="imp-f" accept="application/json,.json" aria-label="Arquivo radar-export.json" style="max-width:420px"> <span class="small" id="imp-msg" role="status"></span></details>
   <details><summary>Exportar todos os anúncios</summary><p class="small">Copia todos os anúncios em JSON, para backup ou para usar no bot.</p><button id="b-exp">Copiar JSON</button> <span class="small" id="exp-msg"></span></details>
  </div>
 </section>
@@ -390,6 +391,25 @@ async function putImage(b){if(assets){const r=await assets.upload(b);memBlobs[r.
 async function putAd(a){const clean=JSON.parse(JSON.stringify(a));if(db)await db.doc('anuncios/'+a.id).set(clean);else{const i=ADS.findIndex(x=>x.id===a.id);if(i<0)ADS.push(clean);else ADS.splice(i,1,clean);all()}}
 async function delAd(a){if(db)await db.doc('anuncios/'+a.id).delete();else{ADS=ADS.filter(x=>x.id!==a.id);all()}}
 
+/* ---------- importar do bot ---------- */
+async function importar(f){const msg=$('imp-msg');msg.textContent='Lendo o arquivo…';
+ let dados;try{dados=JSON.parse(await f.text())}catch(e){msg.textContent='O arquivo não é um JSON válido.';return}
+ const lista=Array.isArray(dados&&dados.anuncios)?dados.anuncios:null;if(!lista){msg.textContent='Esse JSON não é do bot: falta a lista "anuncios".';return}
+ const str=(v,n=300)=>typeof v==='string'?v.slice(0,n):'';const okData=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
+ let novos=0,atual=0,pulos=0;
+ for(const x of lista){const id=str(x&&x.id,90).replace(/[^A-Za-z0-9_-]/g,'');const ini=okData(x&&x.ini);
+  if(!id||!ini||!str(x.conc)){pulos++;continue}
+  const old=ADS.find(a=>a.id===id);
+  const a={...(old||{}),id,conc:str(x.conc,80),plat:PLATS.includes(x.plat)?x.plat:'Meta',form:str(x.form,60),link:/^https:\/\//.test(str(x.link,500))?str(x.link,500):(old&&old.link)||'',
+   head:str(x.head,200),txt:str(x.txt,1500),of:str(x.of,200),ini,fim:okData(x.fim),vars:Math.max(1,Math.min(99,+x.vars||1)),re:Math.max(0,Math.min(50,+x.re||0)),
+   eng:Number.isFinite(+x.eng)&&x.eng!==null&&x.eng!==''?Math.max(0,Math.min(100,+x.eng)):(old?old.eng??null:null),
+   pos:Array.isArray(x.pos)?x.pos.map(p=>str(p,30)).slice(0,6):[],com:str(x.com,2000)||(old&&old.com)||'',
+   conferido:okData(x.conferido)||(old&&old.conferido)||null,frames:(old&&old.frames)||[],
+   ia:x.ia&&typeof x.ia==='object'?x.ia:(old&&old.ia)||null,roteiro:x.roteiro&&typeof x.roteiro==='object'?x.roteiro:(old&&old.roteiro)||null,
+   fonte:'bot',importado:hoje(),criado:(old&&old.criado)||Date.now()};
+  try{await putAd(a);old?atual++:novos++;msg.textContent=`Importando… ${novos+atual} de ${lista.length}`}catch(e){pulos++}}
+ msg.textContent=`Pronto: ${novos} novos, ${atual} atualizados${pulos?`, ${pulos} ignorados`:''}.`;$('imp-f').value='';}
+
 /* ---------- IA ---------- */
 async function getBlobs(a){const out=[];for(const id of (a.frames||[]).slice(0,4)){if(memBlobs[id]){out.push(memBlobs[id]);continue}try{const r=await fetch('/_blob/'+encodeURIComponent(id));if(r.ok){const b=await r.blob();memBlobs[id]=b;out.push(b)}}catch(e){}}return out}
 function adText(a){return `Concorrente: ${a.conc}\nPlataforma: ${a.plat}\nFormato: ${a.form}\nHeadline: ${a.head}\nTexto: ${a.txt||'(não informado)'}\nOferta/preço: ${a.of||'(não informado)'}\nDias no ar: ${dias(a)}${a.fim?' (já pausado)':' (ainda ativo)'}\nVersões: ${a.vars}\nPosicionamentos: ${(a.pos||[]).join(', ')||'(não informado)'}\nReativações: ${a.re}\nEngajamento/CTR (0-100): ${temEng(a)?a.eng:'não informado'}\nScore estimado: ${score(a)}/100\nComentários do público:\n${a.com||'(nenhum)'}`}
@@ -453,7 +473,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='c-eng')$('c-engv').textContent=t.value;
  else if(t.id==='c-semeng'){$('c-eng').disabled=t.checked;$('c-engv').textContent=t.checked?'sem dado':$('c-eng').value}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='f-plat'){S.plat=t.selectedIndex?t.value:'';grid()}else if(t.id==='f-st'){S.st=t.value;grid()}else if(t.id==='f-tipo'){S.tipo=t.value;grid()}else if(t.id==='f-ord'){S.ord=t.value;grid()}else if(t.id==='c-img')onFile()});
+ if(t.id==='f-plat'){S.plat=t.selectedIndex?t.value:'';grid()}else if(t.id==='f-st'){S.st=t.value;grid()}else if(t.id==='f-tipo'){S.tipo=t.value;grid()}else if(t.id==='f-ord'){S.ord=t.value;grid()}else if(t.id==='c-img')onFile();else if(t.id==='imp-f'&&t.files[0])importar(t.files[0])});
 $('q').addEventListener('focus',suggest);
 addEventListener('claude:export',e=>e.detail.setRows('#grid',filtered().map(({a,s})=>({Anunciante:a.conc,Plataforma:a.plat,Status:a.fim?'Inativo':'Ativo','Início':a.ini,Dias:dias(a),'Versões':a.vars,Anúncio:a.head,Oferta:a.of||'',Tipo:a.ia?a.ia.tipo:'',Score:s,Link:a.link||''}))));
 

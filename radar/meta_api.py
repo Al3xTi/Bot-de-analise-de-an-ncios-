@@ -19,7 +19,7 @@ from datetime import date
 
 import requests
 
-from .coletores import NOMES_POSICIONAMENTO, ErroColeta, _data
+from .coletores import NOMES_POSICIONAMENTO, ErroColeta, ErroConfig, _data
 
 CAMPOS = ",".join([
     "id", "page_id", "page_name", "ad_creation_time", "ad_delivery_start_time", "ad_delivery_stop_time",
@@ -35,7 +35,7 @@ def _versao():
 def _token():
     t = os.getenv("META_ACCESS_TOKEN")
     if not t:
-        raise ErroColeta("Falta META_ACCESS_TOKEN no .env. Veja como gerar no topo de radar/meta_api.py.")
+        raise ErroConfig("Falta META_ACCESS_TOKEN no .env ou nos Secrets do GitHub. Veja como gerar no topo de radar/meta_api.py.")
     return t
 
 
@@ -50,6 +50,10 @@ def _get(params, url=None, tentativas=3):
         if r.ok and not erro:
             return dados
         codigo = (erro or {}).get("code")
+        if codigo in (190, 10):  # token inválido ou sem permissão: não adianta repetir
+            raise ErroConfig(f"API da Meta respondeu {r.status_code} (código {codigo}): {(erro or {}).get('message', '')}."
+                             + (" O token expirou ou é inválido: gere outro." if codigo == 190 else
+                                " Falta permissão: confirme sua identidade em facebook.com/ID e aceite os termos da API."))
         if codigo in (4, 17, 613) and n < tentativas - 1:  # limite de chamadas: espera e tenta de novo
             time.sleep(30 * (n + 1))
             continue

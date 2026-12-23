@@ -189,6 +189,16 @@ score:
   vencedor: 70             # score a partir do qual o anúncio é "provável vencedor"
   validacao: 45
 
+motor_video:
+  # Comando que renderiza um roteiro com o motor de vídeo (render3.py). Só funciona no computador
+  # onde estão o render3.py e o catálogo de cenas, não no GitHub Actions.
+  # {roteiro} = arquivo JSON do roteiro, {video} = MP4 de saída, {catalogo} = pasta abaixo.
+  # Ajuste os argumentos ao jeito que o seu render3.py recebe. Exemplo:
+  # comando: 'python "C:/arquivos/projecto trafego/render3.py" "{roteiro}" "{video}"'
+  comando: ""
+  pasta: ""          # pasta onde o comando roda (a do render3.py)
+  catalogo: ""       # pasta do catálogo de cenas, se o render3.py pedir
+
 ia:
   # Quantos anúncios do topo vão para a análise de IA em cada rodada
   analisar_top: 20

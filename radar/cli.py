@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 import time
 import webbrowser
@@ -42,6 +43,8 @@ def _coletar_com_tentativas(func, conc, cfg):
     for n in range(1, tentativas + 1):
         try:
             return func(conc, cfg), None
+        except coletores.ErroConfig as e:
+            raise
         except coletores.ErroColeta as e:
             if n == tentativas:
                 return None, str(e)
@@ -52,9 +55,18 @@ def _coletar_com_tentativas(func, conc, cfg):
 def cmd_coletar(banco, cfg, args):
     novos, pausados, falhas = [], [], []
     minimo = float(cfg["coleta"].get("cobertura_minima_pausa", 0.8))
+    desligadas = {}
     for conc in cfg["concorrentes"]:
         for nome, func in (("Meta", coletores.coletar_meta), ("TikTok", coletores.coletar_tiktok)):
-            lote, erro = _coletar_com_tentativas(func, conc, cfg)
+            if nome in desligadas:
+                continue
+            try:
+                lote, erro = _coletar_com_tentativas(func, conc, cfg)
+            except coletores.ErroConfig as e:
+                desligadas[nome] = str(e)
+                print(f"  {nome}: coleta desligada nesta rodada. {e}")
+                falhas.append(f"{nome}: {e}")
+                continue
             if erro:
                 print(f"  {conc['nome']} · {nome}: {erro}")
                 falhas.append(f"{conc['nome']} · {nome}: {erro}")
@@ -159,6 +171,8 @@ def cmd_roteiro(banco, cfg, args):
         arq = pasta / f"{date.today().isoformat()}-{nome}.json"
         arq.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"    salvo em {arq.relative_to(RAIZ)}")
+        if getattr(args, "video", False):
+            renderizar(arq, cfg)
 
 
 def cmd_relatorio(banco, cfg, args, novos=(), pausados=()):
@@ -202,6 +216,54 @@ def cmd_rodar(banco, cfg, args):
         texto += "\n\nProblemas na coleta:\n" + "\n".join(f"⚠ {f}" for f in falhas[:10])
     if al.enviar_telegram(texto):
         print("Resumo enviado pelo Telegram.")
+
+
+def _id_site(a):
+    """Mesmo id que o site usa: ref-<id da Biblioteca> para a Meta, ml-... para o Mercado Livre."""
+    plat, _, orig = a["id"].partition(":")
+    if plat == "meta":
+        return f"ref-{orig}"
+    if orig.startswith("ml-"):
+        return orig
+    return re.sub(r"[^a-z0-9-]+", "-", f"{plat}-{orig}".lower()).strip("-")[:80]
+
+
+def cmd_exportar(banco, cfg, args):
+    """Gera saida/radar-export.json no formato do site de teste (botão "Importar do bot")."""
+    itens = []
+    for a, s in ranking(banco, cfg):
+        ultimo = (banco.historico(a["id"]) or [{}])[-1].get("dia")
+        itens.append({
+            "id": _id_site(a), "conc": a["concorrente"], "plat": a["plataforma"], "form": a.get("formato") or "",
+            "link": a.get("link") or "", "head": a.get("headline") or "", "txt": (a.get("texto") or "")[:1500],
+            "of": a.get("oferta") or "", "ini": a["inicio"], "fim": a.get("fim"), "vars": a.get("variacoes") or 1,
+            "re": banco.reativacoes(a["id"]), "eng": a.get("engajamento"), "pos": a.get("posicionamentos") or [],
+            "com": a.get("comentarios") or "", "conferido": None if a.get("fim") else (ultimo or a.get("atualizado_em")),
+            "ia": a.get("ia"), "roteiro": a.get("roteiro"), "score_bot": s, "fonte": "bot",
+        })
+    pasta = RAIZ / "saida"
+    pasta.mkdir(exist_ok=True)
+    arq = pasta / "radar-export.json"
+    arq.write_text(json.dumps({"versao": 1, "gerado_em": date.today().isoformat(), "anuncios": itens},
+                              ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(itens)} anúncios exportados para {arq.relative_to(RAIZ)} (use 'Importar do bot' no site).")
+    return arq
+
+
+def renderizar(roteiro_json, cfg):
+    """Chama o motor de vídeo (render3.py) com o roteiro, se motor_video.comando estiver preenchido."""
+    mv = cfg.get("motor_video") or {}
+    if not mv.get("comando"):
+        return None
+    video = Path(roteiro_json).with_suffix(".mp4")
+    cmd = mv["comando"].format(roteiro=str(Path(roteiro_json).resolve()), video=str(video.resolve()),
+                               catalogo=mv.get("catalogo", ""))
+    print(f"    renderizando: {video.name}")
+    r = subprocess.run(cmd, shell=True, cwd=mv.get("pasta") or None)
+    if r.returncode != 0:
+        print(f"    o motor de vídeo terminou com erro ({r.returncode}); o roteiro continua salvo")
+        return None
+    return video
 
 
 def cmd_testar_api(banco, cfg, args):
@@ -261,6 +323,8 @@ def main(argv=None):
     s = sub.add_parser("roteiro", help="Gera roteiro JSON para o motor de vídeo")
     s.add_argument("--id", help="ID do anúncio de referência (veja em 'ranking')")
     s.add_argument("--top", type=int, help="Gera para os N primeiros do ranking (padrão 3)")
+    s.add_argument("--video", action="store_true", help="Também renderiza o MP4 com o motor de vídeo (motor_video no config)")
+    sub.add_parser("exportar", help="Gera saida/radar-export.json para o botão 'Importar do bot' do site")
     for nome, ajuda in (("relatorio", "Gera o relatório HTML"), ("rodar", "Rotina diária completa"),
                         ("exemplo", "Testa com dados de exemplo, sem precisar de chaves")):
         s = sub.add_parser(nome, help=ajuda)
@@ -275,7 +339,7 @@ def main(argv=None):
         _registrar_log(args.comando)
     banco = Banco(args.banco)
     {"coletar": cmd_coletar, "importar": cmd_importar, "ranking": cmd_ranking, "analisar": cmd_analisar,
-     "roteiro": cmd_roteiro, "relatorio": cmd_relatorio, "rodar": cmd_rodar, "exemplo": cmd_exemplo, "testar-api": cmd_testar_api}[args.comando](banco, cfg, args)
+     "roteiro": cmd_roteiro, "relatorio": cmd_relatorio, "rodar": cmd_rodar, "exemplo": cmd_exemplo, "testar-api": cmd_testar_api, "exportar": cmd_exportar}[args.comando](banco, cfg, args)
 
 
 if __name__ == "__main__":
